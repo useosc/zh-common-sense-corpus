@@ -46,3 +46,13 @@
 - 100M 训练启动：96 步/分钟 ≈ 12.9k tokens/s，18k 步 ≈ 6.3 小时。
 - AutoDL 仍无入口（无法代注册/付费）；本地先跑满足目标的 fallback 条款。
 - HuggingFace 本机不可达，上传留到云端或网络恢复后。
+
+## 2026-11-29 23:50 | P2 | 云端训练启动（AutoDL 4090-48G）
+- 用户提供 AutoDL Token 后，用官方 API 创建实例 pro-795908c338ac（4090-48G，127GB 盘）。
+- 云端速度：下载 hf-mirror 2.5MB/s、HF 直连 1.2MB/s；本地→云端 SFTP 1.1MB/s。
+- 决策：不重下 73GB，改为把已清洗的 5.37GB parquet 上传（75 分钟），云端只做
+  tokenize（4.6GB bin）+ 训练（94k tokens/s）。
+- 训练：configs/v2_100m_cloud.toml（bs 32 × accum 4 = 65,536 tokens/step，12k 步
+  ≈ 7.9 亿 tokens），预计 2.3 小时；随后自动评测并上传 HF
+  （hellorobot/zh-common-sense-corpus）。
+- 本地训练已停止（用户在云端跑）。
