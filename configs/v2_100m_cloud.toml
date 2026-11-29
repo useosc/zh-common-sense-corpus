@@ -1,0 +1,30 @@
+[model]
+arch = "dense"
+vocab_size = 32768
+d_model = 768
+n_layers = 12
+n_heads = 12
+n_kv_heads = 4
+ffn_hidden = 2048
+max_seq_len = 512
+tie_embeddings = true
+rope_theta = 10000.0
+
+[train]
+data_dir = "data/tokenized_v2"
+out_dir = "checkpoints/model_v2_cloud"
+batch_size = 32
+grad_accum = 4
+lr = 0.0008
+min_lr = 0.00008
+warmup_steps = 500
+max_steps = 12000
+weight_decay = 0.1
+beta1 = 0.9
+beta2 = 0.95
+grad_clip = 1.0
+eval_interval = 2000
+eval_batches = 32
+log_interval = 20
+save_interval = 3000
+seed = 2027
