@@ -64,3 +64,15 @@
 - 模型已发布：huggingface.co/hellorobot/zh-common-sense-100m-v2
 - 实例已关机并释放，停止计费。
 - 结论：数据量提升语言建模，但常识探针未提升、弃答行为未出现；配比比总量重要。
+
+## 2026-11-30 05:40 | v3 | 立项与实例
+- 用户反馈：v2 有重复、数据源单一、数据量太小、模型太小。
+- 新实例 pro-7959726b6cc7（4080S-32G，226GB 盘，96 核）；北京区下载速度：
+  HF 直连 15.5MB/s（v2 所在区只有 1.2MB/s，这是关键差异）。
+- 下载计划：SkyPile 110 分片 + FineWeb-2 中文 4 分片 + 维基中文 6 分片 ≈ 150GB。
+
+## 2026-11-30 05:50 | v3 | 管线代码
+- `build_unique.py`：全局去重、只存一份、按 bucket 打标。
+- `pack_by_bucket.py`：每个 bucket 单独 bin。
+- `train/data_weighted.py` + `train_weighted.py`：按层级权重采样，不再物理重复。
+- `configs/v3_236m.toml`：236M 模型，30k 步 ≈ 9.8 亿 tokens。
