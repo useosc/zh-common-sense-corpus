@@ -95,9 +95,12 @@ def main() -> None:
             return
         seen.add(h)
         stats["dedup"] += 1
-        for i in range(DUP.get(bucket, 1)):
+        # split by unique-document hash so duplicated copies never leak into
+        # both train and val
+        to_val = int(h[:8], 16) % args.val_every == 0
+        for _ in range(DUP.get(bucket, 1)):
             row = (text, bucket, source)
-            if dup_count % args.val_every == 0:
+            if to_val:
                 pending_val.append(row)
             else:
                 pending_train.append(row)
