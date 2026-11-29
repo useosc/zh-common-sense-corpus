@@ -16,7 +16,7 @@ class TokenDataset:
         max_start = len(data) - self.seq_len - 1
         if max_start <= 0:
             raise ValueError(f"{split} split too small: {len(data)} tokens")
-        ix = np.random.randint(0, max_start, size=batch_size)
+        ix = np.random.randint(0, max_start, size=batch_size, dtype=np.int64)
         x = np.stack([data[i : i + self.seq_len] for i in ix])
         y = np.stack([data[i + 1 : i + 1 + self.seq_len] for i in ix])
         x = torch.from_numpy(x.astype(np.int64))

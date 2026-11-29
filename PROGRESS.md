@@ -39,3 +39,10 @@
 - 发现并修复 train/val 泄漏：原先按"重复后行号"切分，导致 T0/T1/U 的重复副本
   同时进入 train 与 val（抽样重叠 1.14%）。改为按唯一文档哈希切分后重叠为 0。
 - QC 报告：docs/04-qc.md。
+
+## 2026-11-29 21:35 | P2 | 本地回退：tokenize + 训练
+- 打包 v2：2.43B train tokens + 24.5M val（uint16，4.9GB）。
+- 修复 numpy int32 溢出（token 数 > 2^31）：随机采样改用 dtype=int64。
+- 100M 训练启动：96 步/分钟 ≈ 12.9k tokens/s，18k 步 ≈ 6.3 小时。
+- AutoDL 仍无入口（无法代注册/付费）；本地先跑满足目标的 fallback 条款。
+- HuggingFace 本机不可达，上传留到云端或网络恢复后。
