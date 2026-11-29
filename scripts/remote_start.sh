@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Start the cloud pipeline detached. Secrets come from the caller environment.
+# Start the cloud pipeline detached. Secrets come from /root/autodl-tmp/.env
 source /etc/network_turbo >/dev/null 2>&1 || true
+set -a
+[ -f /root/autodl-tmp/.env ] && . /root/autodl-tmp/.env
+set +a
 pkill -f "pip install --no-cache-dir torch" 2>/dev/null || true
 sleep 1
 cd /root/autodl-tmp/zh-common-sense-corpus
