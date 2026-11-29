@@ -1,7 +1,8 @@
-"""Train a 32k BPE tokenizer on the v2 corpus (parquet)."""
+"""Train a 32k BPE tokenizer on the v2 corpus (parquet shards)."""
 from __future__ import annotations
 
 import argparse
+import glob
 import os
 
 import pyarrow.parquet as pq
@@ -13,22 +14,27 @@ SPECIALS = ["<|endoftext|>", "<|im_start|>", "<|im_end|>"]
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corpus", default="data/processed/train.parquet")
+    ap.add_argument("--dir", default="data/processed")
+    ap.add_argument("--corpus", default="")
     ap.add_argument("--out", default="tokenizer/artifacts")
     ap.add_argument("--vocab-size", type=int, default=32768)
     ap.add_argument("--mb", type=float, default=120)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
+    files = [args.corpus] if args.corpus else sorted(glob.glob(os.path.join(args.dir, "train-*.parquet")))
     texts, total = [], 0
-    pf = pq.ParquetFile(args.corpus)
-    for batch in pf.iter_batches(batch_size=2048, columns=["text"]):
-        for t in batch.column("text").to_pylist():
-            texts.append(t)
-            total += len(t)
+    for path in files:
+        pf = pq.ParquetFile(path)
+        for batch in pf.iter_batches(batch_size=2048, columns=["text"]):
+            for t in batch.column("text").to_pylist():
+                texts.append(t)
+                total += len(t)
+            if total >= args.mb * 1_000_000:
+                break
         if total >= args.mb * 1_000_000:
             break
-    print(f"tokenizer sample: {len(texts)} docs, {total/1e6:.0f}M chars")
+    print(f"tokenizer sample: {len(texts)} docs, {total/1e6:.0f}M chars from {len(files)} shards")
 
     tok = Tokenizer(models.BPE(unk_token=None))
     tok.normalizer = Sequence([NFC()])
