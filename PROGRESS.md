@@ -56,3 +56,11 @@
   ≈ 7.9 亿 tokens），预计 2.3 小时；随后自动评测并上传 HF
   （hellorobot/zh-common-sense-corpus）。
 - 本地训练已停止（用户在云端跑）。
+
+## 2026-11-30 04:55 | P3 | 云端训练与发布完成
+- AutoDL 4090-48G：786M tokens，43k tokens/s，约 5 小时；val 3.846 / BPB 1.167。
+- 探针 34.1%（v1 44.7%），弃答率 0%，误拒率 0%。
+- 数据集已发布：huggingface.co/datasets/hellorobot/zh-common-sense-corpus
+- 模型已发布：huggingface.co/hellorobot/zh-common-sense-100m-v2
+- 实例已关机并释放，停止计费。
+- 结论：数据量提升语言建模，但常识探针未提升、弃答行为未出现；配比比总量重要。
