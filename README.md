@@ -3,6 +3,25 @@
 面向"只懂常识、知道自己不知道"的小模型的基础数据集。定义：中国 15 岁（九年义务教育
 毕业）普通人 ≥80% 应知的知识；专业/行业知识不进常识集，而是进入"弃答"切片。
 
+## 已发布
+
+- 数据集：https://huggingface.co/datasets/hellorobot/zh-common-sense-corpus
+  （538 万行 / 约 25 亿 tokens，13 个 parquet 分片）
+- 模型：https://huggingface.co/hellorobot/zh-common-sense-100m-v2
+  （100.68M，786M tokens，val 3.846 / BPB 1.167）
+
+## v2 结果摘要
+
+| 指标 | v1（158M tokens） | v2（786M tokens） |
+|---|---|---|
+| BPB | 1.305 | **1.167** |
+| 常识探针 85 题 | 44.7% | 34.1% |
+| 弃答率（20 个专业问题） | — | 0% |
+
+数据量提升让语言建模更好，但常识探针没有提升、弃答行为没有出现——原因是 v2 里
+事实/弃答切片占比过低（约 0.2% / 0.01%）。详细分析与下一版建议见
+[docs/08-results.md](docs/08-results.md)。
+
 ## 组成
 
 | 层 | 内容 | 频率 |
