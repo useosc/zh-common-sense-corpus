@@ -1,8 +1,7 @@
 """Upload the dataset to HuggingFace Hub.
 
 Token is read from the HF_TOKEN environment variable only - never hard-code it
-and never commit it. If huggingface.co is unreachable from the current network
-(this happens behind some ISPs), the script retries and exits nonzero.
+and never commit it.
 
   HF_TOKEN=... python scripts/upload_hf.py --repo useosc/zh-common-sense-corpus
 """
@@ -11,6 +10,7 @@ from __future__ import annotations
 import argparse
 import glob
 import os
+import shutil
 import time
 
 
@@ -29,9 +29,10 @@ def main() -> None:
 
     api = HfApi(token=token)
     files = sorted(glob.glob(os.path.join(args.data, "*.parquet")))
-    files += [p for p in (os.path.join(args.data, "stats.json"),
-                          "docs/01-data-card.md", "README.md") if os.path.exists(p)]
-    print("files:", files)
+    files += [p for p in (os.path.join(args.data, "stats.json"),) if os.path.exists(p)]
+
+    # data card as README
+    card = "docs/HF_DATASET_CARD.md" if os.path.exists("docs/HF_DATASET_CARD.md") else "README.md"
 
     last = None
     for attempt in range(args.retries):
@@ -41,9 +42,12 @@ def main() -> None:
                 print("upload", path, flush=True)
                 api.upload_file(path_or_fileobj=path, path_in_repo=os.path.basename(path),
                                 repo_id=args.repo, repo_type="dataset")
+            print("upload card", card, flush=True)
+            api.upload_file(path_or_fileobj=card, path_in_repo="README.md",
+                            repo_id=args.repo, repo_type="dataset")
             print("UPLOAD_OK", f"https://huggingface.co/datasets/{args.repo}")
             return
-        except Exception as e:  # network / auth errors
+        except Exception as e:
             last = e
             print(f"attempt {attempt + 1} failed: {type(e).__name__}: {str(e)[:200]}", flush=True)
             time.sleep(20 * (attempt + 1))

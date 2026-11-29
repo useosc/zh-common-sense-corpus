@@ -17,7 +17,6 @@ sftp = client.open_sftp()
 args = sys.argv[1:]
 for i in range(0, len(args), 2):
     local, remote = args[i], args[i + 1]
-    os.makedirs(os.path.dirname(local), exist_ok=True)
     sftp.put(local, remote)
     print("uploaded", local, "->", remote, os.path.getsize(local))
 sftp.close()
