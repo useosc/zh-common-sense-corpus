@@ -14,8 +14,8 @@ import requests
 LIST = "data/sources/filelist.txt"
 OUT = "data/sources/skypile"
 BASE = "https://hf-mirror.com/datasets/Skywork/SkyPile-150B/resolve/main/"
-TARGET = 64
-WORKERS = 4
+TARGET = int(os.environ.get("TARGET", 64))
+WORKERS = int(os.environ.get("DL_WORKERS", 4))
 
 
 def canonical_name(rel: str) -> str:

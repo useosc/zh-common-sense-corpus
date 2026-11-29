@@ -21,7 +21,8 @@ PY=${PY:-python3}
 command -v "$PY" >/dev/null 2>&1 || PY=/root/miniconda3/bin/python
 CONFIG=${CONFIG:-configs/v2_100m_cloud.toml}
 WORKERS=${WORKERS:-24}
-SHARDS=${SHARDS:-61}
+SHARDS=
+export DL_WORKERS=${SHARDS:-61}
 
 if [ -f /etc/network_turbo ]; then
   # shellcheck disable=SC1091
