@@ -26,14 +26,12 @@ def build_example(tok, msgs, max_len):
     im_start = tok.token_to_id("<|im_start|>")
     im_end = tok.token_to_id("<|im_end|>")
     for role, text in msgs:
-        piece = tok.encode(f"{role}\n{text}", add_special_tokens=False).ids
+        piece = tok.encode(f"{role}\n{text}\n", add_special_tokens=False).ids
         ids += [im_start] + piece + [im_end]
         labels += [-100] * (1 + len(piece))
         if role == "assistant":
             labels[-1] = im_end
-            # assistant content tokens are the last len(piece) labels
             labels[-len(piece) - 1 : -1] = piece
-        ids += [10] if False else []  # no separator; template already has \n
     ids = ids[:max_len]
     labels = labels[:max_len]
     return ids, labels
