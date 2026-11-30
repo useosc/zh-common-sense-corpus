@@ -1,16 +1,19 @@
 """Build a high-quality Chinese SFT dataset from raw sources.
 
-Quality rules:
-  - assistant turns 10-2000 chars, prompt 2-1500 chars
-  - Chinese ratio >= 0.7, total <= 4000 chars
-  - 1-6 turns, must start with user and end with assistant
-  - drop code blocks and heavy refusal boilerplate
-  - exact dedup on prompt+response, near-dup on prompt prefix
-Output: data/sft/train-*.parquet, val-*.parquet, stats.json
+Sources:
+  - COIG-CQIA: instruction/input/output pairs (curated Chinese)
+  - firefly: kind/input/target pairs (1.1M, many task types)
+  - shibing624/sharegpt_gpt4: conversations (GPT-4)
+  - shareAI/ShareGPT-Chinese-English-90k: "original" text with <|user|>/<|bot|> markers
+  - synthetic "I don't know" pairs (keeps abstention)
+
+Quality rules: Chinese ratio, lengths, no code blocks, no boilerplate refusals,
+exact + near dedup, 1-6 turns, user-first assistant-last.
 """
 from __future__ import annotations
 
 import glob
+import gzip
 import json
 import os
 import re
@@ -22,8 +25,7 @@ import pyarrow.parquet as pq
 RAW = "data/sft_raw"
 OUT = "data/sft"
 CJK = re.compile(r"[\u4e00-\u9fff]")
-REFUSAL = ["作为一个AI", "作为一个人工智能", "我无法", "我不能提供", "抱歉，我不能"]
-CODE = "```"
+REFUSAL = ["作为一个AI", "作为一个人工智能", "我无法提供", "抱歉，我不能提供"]
 SCHEMA = pa.schema([("messages", pa.string()), ("n_turns", pa.int32()), ("source", pa.string())])
 
 
@@ -33,22 +35,11 @@ def zh_ratio(t: str) -> float:
 
 def norm_role(r: str) -> str:
     r = (r or "").lower()
-    if r in ("user", "human", "prompter"):
+    if r in ("user", "human", "prompter", "bot_user"):
         return "user"
     if r in ("assistant", "gpt", "bot", "ai"):
         return "assistant"
     return "other"
-
-
-def iter_firefly(path):
-    with open(path, encoding="utf-8") as f:
-        for line in f:
-            try:
-                j = json.loads(line)
-            except Exception:
-                continue
-            msgs = [(norm_role(c.get("from")), (c.get("value") or "").strip()) for c in j.get("conversations", [])]
-            yield "firefly", msgs
 
 
 def iter_cqia(path):
@@ -61,10 +52,24 @@ def iter_cqia(path):
             instr = (j.get("instruction") or "").strip()
             inp = (j.get("input") or "").strip()
             out = (j.get("output") or "").strip()
-            if not instr or not out:
+            if instr and out:
+                yield "cqia", [("user", instr + ("\n" + inp if inp else "")), ("assistant", out)]
+
+
+def iter_firefly(path):
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            try:
+                j = json.loads(line)
+            except Exception:
                 continue
-            prompt = instr + ("\n" + inp if inp else "")
-            yield "cqia", [("user", prompt), ("assistant", out)]
+            inp = (j.get("input") or "").strip()
+            tgt = (j.get("target") or "").strip()
+            kind = (j.get("kind") or "").strip()
+            if not inp or not tgt:
+                continue
+            user = (f"【{kind}】\n" if kind else "") + inp
+            yield "firefly", [("user", user), ("assistant", tgt)]
 
 
 def iter_sharegpt(path, source):
@@ -77,11 +82,8 @@ def iter_sharegpt(path, source):
             conv = j.get("conversations") or j.get("conversation")
             if not isinstance(conv, list):
                 continue
-            msgs = []
-            for c in conv:
-                if not isinstance(c, dict):
-                    continue
-                msgs.append((norm_role(c.get("from")), str(c.get("value") or "").strip()))
+            msgs = [(norm_role(c.get("from")), str(c.get("value") or "").strip())
+                    for c in conv if isinstance(c, dict)]
             yield source, msgs
 
 
@@ -91,17 +93,43 @@ def iter_zip(path):
             if not name.endswith(".json"):
                 continue
             try:
-                data = json.loads(z.read(name))
+                d = json.loads(z.read(name))
             except Exception:
                 continue
-            if isinstance(data, dict):
-                data = [data]
-            for item in data:
-                conv = item.get("conversations") or item.get("conversation")
-                if not isinstance(conv, list):
+            text = d.get("original") if isinstance(d, dict) else None
+            if not text:
+                continue
+            parts = re.split(r"<\|user\|>|<\|bot\|>", text)
+            msgs, role = [], None
+            for p in parts:
+                if not p.strip():
                     continue
-                msgs = [(norm_role(c.get("from")), str(c.get("value") or "").strip()) for c in conv if isinstance(c, dict)]
-                yield "sharegpt90k", msgs
+                msgs.append((role, p.strip())) if role else None
+                role = "assistant" if role == "user" else "user"
+            # parts[0] is preamble; rebuild correctly
+            msgs = []
+            role = None
+            for p in parts[1:]:
+                role = "user" if role != "user" else "assistant"
+                if p.strip():
+                    msgs.append((role, p.strip()))
+            yield "sharegpt90k", msgs
+
+
+def iter_unknown():
+    path = "data/processed/synth_unknown.jsonl.gz"
+    if not os.path.exists(path):
+        return
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            try:
+                j = json.loads(line)
+            except Exception:
+                continue
+            q = j.get("question") or j.get("prompt")
+            a = j.get("answer") or j.get("response")
+            if q and a:
+                yield "unknown", [("user", q), ("assistant", a)]
 
 
 def valid(msgs):
@@ -118,16 +146,15 @@ def valid(msgs):
     if total < 30 or total > 4000:
         return False
     for r, t in msgs:
-        if len(t) < 2:
+        if len(t) < 2 or zh_ratio(t) < 0.5:
             return False
-        if zh_ratio(t) < 0.5:
+        if "```" in t:
             return False
-        if CODE in t:
-            return False
-        if r == "assistant" and (len(t) < 10 or len(t) > 2000):
-            return False
-        if r == "assistant" and any(w in t[:40] for w in REFUSAL):
-            return False
+        if r == "assistant":
+            if len(t) < 10 or len(t) > 3000:
+                return False
+            if any(w in t[:40] for w in REFUSAL):
+                return False
     return True
 
 
@@ -136,24 +163,20 @@ def main():
     for f in glob.glob(os.path.join(OUT, "*.parquet")):
         os.remove(f)
     streams = []
-    fire = os.path.join(RAW, "firefly.jsonl")
-    if os.path.exists(fire):
-        streams.append(iter_firefly(fire))
-    cqia = os.path.join(RAW, "cqia.jsonl")
-    if os.path.exists(cqia):
-        streams.append(iter_cqia(cqia))
-    sg4 = os.path.join(RAW, "sharegpt_gpt4.jsonl")
-    if os.path.exists(sg4):
-        streams.append(iter_sharegpt(sg4, "sharegpt_gpt4"))
-    sgz = os.path.join(RAW, "sharegpt90k.zip")
-    if os.path.exists(sgz):
-        streams.append(iter_zip(sgz))
+    for name, fn, src in (("cqia.jsonl", iter_cqia, None),
+                          ("firefly.jsonl", iter_firefly, None),
+                          ("sharegpt_gpt4.jsonl", iter_sharegpt, "sharegpt_gpt4")):
+        p = os.path.join(RAW, name)
+        if os.path.exists(p):
+            streams.append(fn(p, src) if src else fn(p))
+    zp = os.path.join(RAW, "sharegpt90k.zip")
+    if os.path.exists(zp):
+        streams.append(iter_zip(zp))
+    streams.append(iter_unknown())
 
-    seen = set()
-    prefix_seen = set()
+    seen, prefix_seen = set(), set()
     stats = {"raw": 0, "kept": 0, "dups": 0, "near_dups": 0, "sources": {}}
-    rows = []
-    shard = 0
+    rows, val_rows, shard = [], [], 0
 
     def flush():
         nonlocal shard, rows
@@ -166,13 +189,12 @@ def main():
         shard += 1
         rows = []
 
-    val_rows = []
     for stream in streams:
         for source, msgs in stream:
             stats["raw"] += 1
             if not valid(msgs):
                 continue
-            text = json.dumps([[r, t] for r, t in msgs], ensure_ascii=False)
+            text = json.dumps(msgs, ensure_ascii=False)
             key = hash(text)
             if key in seen:
                 stats["dups"] += 1
@@ -186,15 +208,11 @@ def main():
             stats["sources"][source] = stats["sources"].get(source, 0) + 1
             stats["kept"] += 1
             row = (text, len(msgs), source)
-            if stats["kept"] % 50 == 0:
-                val_rows.append(row)
-            else:
-                rows.append(row)
+            (val_rows if stats["kept"] % 50 == 0 else rows).append(row)
             if len(rows) >= 100_000:
                 flush()
     flush()
 
-    # val shard (1/50)
     if val_rows:
         pq.write_table(pa.Table.from_pydict(
             {"messages": [r[0] for r in val_rows], "n_turns": [r[1] for r in val_rows],
