@@ -73,6 +73,10 @@ NAV = """<nav><b>中文常识模型</b>
 
 def load(name: str):
     if name not in _cache:
+        # keep only one model resident: 6GB laptop GPU cannot hold three
+        _cache.clear()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         path, tokp, kind = MODELS[name]
         if not os.path.exists(path):
             raise FileNotFoundError(f"{path} 不存在")
@@ -83,6 +87,18 @@ def load(name: str):
         m.eval()
         _cache[name] = (m, Tokenizer.from_file(tokp), kind)
     return _cache[name]
+
+
+def warmup(name: str) -> None:
+    try:
+        m, tok, kind = load(name)
+        ids = tok.encode("你好", add_special_tokens=False).ids
+        x = torch.tensor([ids], device=DEV)
+        with torch.no_grad():
+            m.generate(x, max_new_tokens=4, temperature=0.7, top_k=40)
+        print(f"warmed up {name}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"warmup skipped: {e}", flush=True)
 
 
 def gen_base(name: str, prompt: str, n: int, temp: float):
@@ -294,4 +310,8 @@ def api_chat():
 
 if __name__ == "__main__":
     print(f"device={DEV}; open http://127.0.0.1:7863")
+    for _name in ("sft", "v3", "mid"):
+        if os.path.exists(MODELS[_name][0]):
+            warmup(_name)
+            break
     app.run(host="127.0.0.1", port=7863, debug=False)
