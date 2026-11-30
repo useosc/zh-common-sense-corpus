@@ -36,6 +36,7 @@ except ModuleNotFoundError:
 
 from data_weighted import BucketDataset  # noqa: E402
 from swan import Swan  # noqa: E402
+from exp import write as write_experiment  # noqa: E402
 from model import build_model, count_params  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 
@@ -79,6 +80,7 @@ def main():
     full = tomllib.load(open(args.config, "rb"))
     mcfg = ModelConfig.from_dict(full["model"])
     cfg = full["train"]
+    cfg["_config_path"] = args.config
     weights = full.get("weights", {})
     if args.smoke:
         cfg["max_steps"] = 50
@@ -164,6 +166,8 @@ def main():
             print("time budget", flush=True)
             break
     save_ckpt(os.path.join(cfg["out_dir"], "last.pt"), model, opt, cfg["max_steps"], cfg, mcfg)
+    write_experiment(cfg["out_dir"], "pretrain", mcfg, cfg,
+                     {"val_loss": round(best, 4) if "best" in dir() else None})
     swan.finish()
     print("done", round((time.time() - t0) / 60, 1), "min", flush=True)
 

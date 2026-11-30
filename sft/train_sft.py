@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import build_model  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 from swan import Swan  # noqa: E402
+from exp import write as write_experiment  # noqa: E402
 
 
 def build_example(tok, msgs, max_len):
@@ -80,7 +81,7 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--max-minutes", type=float, default=0)
-    ap.add_argument("--save-interval", type=int, default=200)
+    ap.add_argument("--save-interval", type=int, default=1000)
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
@@ -102,6 +103,7 @@ def main():
     print(f"train={len(train_rows)} val={len(val_rows)}")
 
     swan = Swan("zh-common-sense", "sft-v3", {"ckpt": args.ckpt, "lr": args.lr})
+    sft_cfg = {"run_name": "v3-sft", "data_dir": args.data, "_config_path": args.ckpt}
     os.makedirs(args.out, exist_ok=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
     start_step = 0
@@ -195,6 +197,8 @@ def main():
                 return
     torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},
                os.path.join(args.out, "last.pt"))
+    write_experiment(args.out, "sft", mcfg, sft_cfg, {"val_loss": round(best, 4)},
+                     artifacts={"base_ckpt": args.ckpt})
     swan.finish()
     print("sft done", step)
 

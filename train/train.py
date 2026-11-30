@@ -43,6 +43,7 @@ from data import TokenDataset  # noqa: E402
 from model import build_model, count_params  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 from swan import Swan  # noqa: E402
+from exp import write as write_experiment  # noqa: E402
 
 
 def get_lr(step: int, cfg: dict) -> float:
@@ -110,6 +111,7 @@ def main() -> None:
         full = tomllib.load(f)
     mcfg = ModelConfig.from_dict(full["model"])
     cfg = full["train"]
+    cfg["_config_path"] = args.config
     cfg.setdefault("grad_accum", 1)
     cfg.setdefault("eval_interval", 500)
     cfg.setdefault("eval_batches", 20)
@@ -224,6 +226,8 @@ def main() -> None:
             break
 
     save_ckpt(ckpt_path, model, opt, cfg["max_steps"], cfg, mcfg)
+    write_experiment(cfg["out_dir"], "pretrain", mcfg, cfg,
+                     {"val_loss": round(best_val, 4) if "best_val" in dir() else None})
     swan.finish()
     log_f.close()
     print(f"done in {(time.time() - t0) / 60:.1f} min, best val={best_val:.4f}")

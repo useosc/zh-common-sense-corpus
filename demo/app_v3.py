@@ -23,6 +23,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 V3_TOK = os.path.join(ROOT, "tokenizer/v3/tokenizer.json")
 MODELS = {
     "v3": (os.path.join(ROOT, "checkpoints/v3_local/best.pt"), V3_TOK, "base"),
+    "mid": (os.path.join(ROOT, "checkpoints/mid_local/best.pt"), V3_TOK, "base"),
     "sft": (os.path.join(ROOT, "checkpoints/sft_local/best.pt"), V3_TOK, "sft"),
 }
 _cache = {}
@@ -146,8 +147,10 @@ def index():
 @app.get("/chat")
 def chat_page():
     has_sft = os.path.exists(MODELS["sft"][0])
+    has_mid = os.path.exists(MODELS["mid"][0])
     opts = ("" if not has_sft else '<option value="sft">SFT 对话模型</option>') + \
-           '<option value="v3">v3 基座（续写）</option>'
+           '<option value="v3">v3 基座（续写）</option>' + \
+           ("" if not has_mid else '<option value="mid">mid 检查点（续写）</option>')
     body = f"""
 <h1>对话测试</h1>
 <div class="sub">SFT 模型用 ChatML 模板；基座模型只做续写，不会“回答问题”，这是预期差异</div>
@@ -221,7 +224,9 @@ def probe_page():
 def api_gen():
     b = request.get_json(force=True)
     try:
-        text, speed = gen_base("v3", b.get("q", ""), int(b.get("n", 120)), float(b.get("temp", 0.7)))
+        name = b.get("model", "v3")
+        name = name if name in ("v3", "mid") else "v3"
+        text, speed = gen_base(name, b.get("q", ""), int(b.get("n", 120)), float(b.get("temp", 0.7)))
         return jsonify({"text": text, "tok_s": speed})
     except Exception as e:  # noqa: BLE001
         return jsonify({"text": "", "error": str(e), "tok_s": 0}), 500
