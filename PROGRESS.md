@@ -94,3 +94,10 @@
 - 因此训练完成后只调用 power_off；数据（unique parquet 13GB、tokenized bins ~10GB、
   checkpoints）保留在 /root/autodl-tmp，实例磁盘继续保留。
 - 关机后只产生存储费用，不再产生 GPU 费用。
+
+## 2026-11-30 13:50 | mid-training 决策
+- 结论：需要。v3 的 SFT 数据仅 ~7 万条（500 万 tokens），不足以改变 236M 模型行为；
+  用 CQIA 问答 + 维基 + 回放做 mid-training（~1 亿 tokens，lr 1e-4 退火），再 SFT。
+- 已排队：v3 训练结束后自动 build_mid → pack → mid 训练 3000 步 → SFT 2 epoch → 样例。
+- 依据：arXiv:2510.14865（midtraining 桥接分布）、arXiv:2403.08763（继续预训练要
+  LR 再衰减 + 回放）、arXiv:2004.10964（Don't Stop Pretraining）、Llama 3 annealing。
