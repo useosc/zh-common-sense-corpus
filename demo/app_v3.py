@@ -85,7 +85,9 @@ def load(name: str):
         ck = torch.load(path, map_location=DEV, weights_only=False)
         cfg = ModelConfig(**ck["model_cfg"])
         m = build_model(cfg).to(DEV)
-        m.load_state_dict(ck["model"])
+        dt = torch.bfloat16 if DEV == "cuda" else torch.float32
+        m.load_state_dict({k: v.to(dt) for k, v in ck["model"].items()})
+        m = m.to(dt)
         m.eval()
         _cache[name] = (m, Tokenizer.from_file(tokp), kind)
     return _cache[name]

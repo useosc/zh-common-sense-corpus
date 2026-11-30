@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--save-interval", type=int, default=1000)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16", "fp16"])
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -95,6 +96,10 @@ def main():
     mcfg = ModelConfig(**ck["model_cfg"])
     model = build_model(mcfg).to(device)
     model.load_state_dict(ck["model"])
+    if args.dtype != "fp32":
+        dt = torch.bfloat16 if args.dtype == "bf16" else torch.float16
+        model = model.to(dt)
+        print(f"weights in {args.dtype}", flush=True)
     print(f"loaded {args.ckpt} step={ck.get('step')}")
 
     train_rows = load_rows(os.path.join(args.data, "train-*.parquet"))
