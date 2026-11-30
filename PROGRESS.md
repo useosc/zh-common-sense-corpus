@@ -101,3 +101,12 @@
 - 已排队：v3 训练结束后自动 build_mid → pack → mid 训练 3000 步 → SFT 2 epoch → 样例。
 - 依据：arXiv:2510.14865（midtraining 桥接分布）、arXiv:2403.08763（继续预训练要
   LR 再衰减 + 回放）、arXiv:2004.10964（Don't Stop Pretraining）、Llama 3 annealing。
+
+## 2026-12-01 01:55 | 汇总与续训准备
+- v3 唯一化数据（50 亿 tokens）→ 基座 236M（BPB 1.140 / 探针 47.1%）→ mid（失败，已记录）
+  → SFT（探针 38.8%，弃答 15%）→ 本地 identity 微调（作者：魏德良，34 分钟）
+- 实例已 release，余额 ¥75.46；所有模型/数据/日志在 HuggingFace（含 logs 仓库 22 个文件）
+- 本地 7863 测试站支持流式对话、历史开关、v3/mid/SFT/SFT+自我认知四个模型
+- 续训方案已备好：`configs/v3_continue.toml`（lr 1e-4→1e-5，30k 步≈10 亿 tokens）、
+  `train_weighted.py --init-from`、`scripts/remote_continue_v3.sh`（新机器一键重建 bins+续训）
+- 待用户确认是否开新实例跑「续训 20 亿 tokens」实验
