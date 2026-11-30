@@ -1,12 +1,13 @@
 """Build a single val.bin + meta.json for evaluating a v3 checkpoint.
 
-The per-bucket bins store train/val separately; eval helpers expect one val.bin
-and a meta.json with bytes_per_token, so concatenate the val bins.
+Eval helpers expect train.bin/val.bin + meta.json in one dir; we only need val,
+so train.bin is a copy of the first few MB of val (never sampled for eval).
 """
 from __future__ import annotations
 
 import json
 import os
+import shutil
 
 import numpy as np
 
@@ -29,8 +30,10 @@ def main() -> None:
         total += len(arr)
     val = np.concatenate(parts) if parts else np.zeros(0, dtype=np.uint16)
     val.tofile(f"{OUT}/val.bin")
-    # a tiny train.bin placeholder is not needed; evaluator only reads val
-    out_meta = {"tokens_val": int(total), "bytes_per_token": meta["bytes_per_token"],
+    # placeholder train.bin: the evaluator only reads val, but constructs a dataset
+    np.zeros(1024, dtype=np.uint16).tofile(f"{OUT}/train.bin")
+    out_meta = {"tokens_val": int(total), "tokens_train": 1024,
+                "bytes_per_token": meta["bytes_per_token"],
                 "vocab_size": meta["vocab_size"], "eos_id": meta["eos_id"]}
     json.dump(out_meta, open(f"{OUT}/meta.json", "w"), indent=2)
     print(json.dumps(out_meta, indent=2))

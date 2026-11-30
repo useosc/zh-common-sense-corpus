@@ -10,6 +10,22 @@ import time
 
 import torch
 
+
+def verify_tokenizer(data_dir: str, tok_path: str = 'tokenizer/artifacts/tokenizer.json') -> None:
+    import hashlib, json, os
+    meta_path = os.path.join(data_dir, 'meta.json')
+    if not os.path.exists(meta_path) or not os.path.exists(tok_path):
+        return
+    meta = json.load(open(meta_path, encoding='utf-8'))
+    want = meta.get('tokenizer_sha256')
+    if not want:
+        print('WARNING: meta.json has no tokenizer_sha256 (old bins)')
+        return
+    got = hashlib.sha256(open(tok_path, 'rb').read()).hexdigest()
+    if got != want:
+        raise SystemExit(f'tokenizer mismatch: bins={want[:12]} current={got[:12]}')
+    print('tokenizer hash OK', got[:12])
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
@@ -56,6 +72,7 @@ def main():
         cfg["save_interval"] = 25
 
     torch.manual_seed(cfg.get("seed", 1))
+    verify_tokenizer(cfg["data_dir"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.backends.cuda.matmul.allow_tf32 = True
     os.makedirs(cfg["out_dir"], exist_ok=True)

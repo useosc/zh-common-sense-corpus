@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 import os
 
@@ -43,7 +44,9 @@ def main() -> None:
 
     n_train, b_train = encode_files(train_files, os.path.join(args.out, "train.bin"), tok, eos)
     n_val, b_val = encode_files(val_files, os.path.join(args.out, "val.bin"), tok, eos)
+    tok_sha = hashlib.sha256(open(args.tokenizer, "rb").read()).hexdigest()
     meta = {"tokens_train": int(n_train), "tokens_val": int(n_val),
+            "tokenizer_sha256": tok_sha,
             "tokens": int(n_train + n_val),
             "bytes_per_token": (b_train + b_val) / max(n_train + n_val, 1),
             "vocab_size": tok.get_vocab_size(), "eos_id": eos}
