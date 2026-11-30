@@ -23,6 +23,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 V3_TOK = os.path.join(ROOT, "tokenizer/v3/tokenizer.json")
 MODELS = {
     "sft": (os.path.join(ROOT, "checkpoints/sft_local/best.pt"), V3_TOK, "sft"),
+    "sft-id": (os.path.join(ROOT, "checkpoints/sft_identity/best.pt"), V3_TOK, "sft"),
     "v3": (os.path.join(ROOT, "checkpoints/v3_local/best.pt"), V3_TOK, "base"),
     "mid": (os.path.join(ROOT, "checkpoints/mid_local/best.pt"), V3_TOK, "base"),
 }
@@ -197,6 +198,8 @@ def chat_page():
     opts = []
     if has_sft:
         opts.append('<option value="sft">SFT 对话模型</option>')
+    if os.path.exists(MODELS["sft-id"][0]):
+        opts.append('<option value="sft-id">SFT + 自我认知</option>')
     opts.append('<option value="v3">v3 基座（续写）</option>')
     if has_mid:
         opts.append('<option value="mid">mid 检查点（续写）</option>')
@@ -270,9 +273,9 @@ async function run(){{
   const bubble=addMsg('assistant','');
   try{{
     let text='';
-    if(model==='sft'){{
+    if(model==='sft'||model==='sft-id'){{
       const msgs = useMem ? history.concat([['user',q]]) : [['user',q]];
-      text=await stream('/api/chat/stream',{{messages:msgs,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}},bubble);
+      text=await stream('/api/chat/stream',{{model,messages:msgs,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}},bubble);
       if(text){{history.push(['user',q]);history.push(['assistant',text]);}}
     }}else{{
       text=await stream('/api/gen/stream',{{model,q,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}},bubble);
@@ -332,10 +335,12 @@ def api_chat_stream():
     b = request.get_json(force=True)
     msgs = [(m[0], m[1]) for m in b.get("messages", [])]
     n, temp = int(b.get("n", 120)), float(b.get("temp", 0.7))
-    m, tok, _ = load("sft")
+    name = b.get("model", "sft")
+    name = name if name in ("sft", "sft-id") else "sft"
+    m, tok, _ = load(name)
     ids = chat_ids(tok, msgs)
     t0 = time.time()
-    return Response(_stream_response("sft", ids, n, temp, tok.token_to_id("<|im_end|>"), t0),
+    return Response(_stream_response(name, ids, n, temp, tok.token_to_id("<|im_end|>"), t0),
                     mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
@@ -376,8 +381,10 @@ def api_gen():
 def api_chat():
     b = request.get_json(force=True)
     msgs = [(m[0], m[1]) for m in b.get("messages", [])]
+    name = b.get("model", "sft")
+    name = name if name in ("sft", "sft-id") else "sft"
     try:
-        m, tok, _ = load("sft")
+        m, tok, _ = load(name)
         ids = chat_ids(tok, msgs)
         t0 = time.time()
         with torch.no_grad():

@@ -16,6 +16,9 @@ class Swan:
         self.ok = False
         self.s = None
         self._closed = False
+        if not os.environ.get("SWANLAB_API_KEY"):
+            print("[swanlab] disabled (no SWANLAB_API_KEY)", flush=True)
+            return
         try:
             import swanlab  # noqa: F401
 

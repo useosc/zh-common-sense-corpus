@@ -35,8 +35,9 @@ def build_example(tok, msgs, max_len):
             labels += [-1] + piece + [im_end]
         else:
             labels += [-1] * (len(piece) + 2)
-    ids = ids[:max_len]
-    labels = labels[:max_len]
+    if len(ids) > max_len:  # keep the assistant tail, not the prompt head
+        ids = ids[-max_len:]
+        labels = labels[-max_len:]
     return ids, labels
 
 
