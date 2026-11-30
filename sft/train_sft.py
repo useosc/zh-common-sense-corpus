@@ -77,6 +77,8 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--max-len", type=int, default=768)
     ap.add_argument("--max-minutes", type=float, default=0)
+    ap.add_argument("--save-interval", type=int, default=200)
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -99,12 +101,21 @@ def main():
     swan = Swan("zh-common-sense", "sft-v3", {"ckpt": args.ckpt, "lr": args.lr})
     os.makedirs(args.out, exist_ok=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
+    start_step = 0
+    last_path = os.path.join(args.out, "last.pt")
+    if args.resume and os.path.exists(last_path):
+        ck0 = torch.load(last_path, map_location=device, weights_only=False)
+        model.load_state_dict(ck0["model"])
+        if "optimizer" in ck0:
+            opt.load_state_dict(ck0["optimizer"])
+        start_step = int(ck0.get("step", 0))
+        print("resumed from", last_path, "step", start_step, flush=True)
     steps_per_epoch = math.ceil(len(train_rows) / (args.bs * args.accum))
     total_steps = steps_per_epoch * args.epochs
     warmup = min(200, total_steps // 20)
     log = open(os.path.join(args.out, "metrics.jsonl"), "a", encoding="utf-8")
     t0 = time.time() if False else __import__("time").time()
-    step = 0
+    step = start_step
     best = float("inf")
 
     def lr_at(s):
@@ -160,6 +171,19 @@ def main():
                     best = v
                     torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__,
                                 "step": step, "val_loss": v}, os.path.join(args.out, "best.pt"))
+            if step % args.save_interval == 0:
+                torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(),
+                            "model_cfg": mcfg.__dict__, "step": step},
+                           os.path.join(args.out, "last.pt"))
+                os.makedirs(os.path.join(args.out, "archive"), exist_ok=True)
+                torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},
+                           os.path.join(args.out, "archive", f"step_{step:06d}.pt"))
+                arch = sorted(glob.glob(os.path.join(args.out, "archive", "step_*.pt")))
+                for f in arch[:-3]:
+                    try:
+                        os.remove(f)
+                    except OSError:
+                        pass
             if args.max_minutes and (__import__("time").time() - t0) / 60 > args.max_minutes:
                 print("time budget", flush=True)
                 torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},

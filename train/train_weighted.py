@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import math
 import os
@@ -48,6 +49,19 @@ def get_lr(step, cfg):
     return cfg["min_lr"] + 0.5 * (1 + math.cos(math.pi * r)) * (cfg["lr"] - cfg["min_lr"])
 
 
+def archive_ckpt(out_dir, model, opt, step, cfg, mcfg, keep=3):
+    arch = os.path.join(out_dir, 'archive')
+    os.makedirs(arch, exist_ok=True)
+    path = os.path.join(arch, f'step_{step:06d}.pt')
+    save_ckpt(path, model, opt, step, cfg, mcfg)
+    files = sorted(glob.glob(os.path.join(arch, 'step_*.pt')))
+    for f in files[:-keep]:
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+
+
 def save_ckpt(path, model, opt, step, cfg, mcfg):
     tmp = path + ".tmp"
     torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "step": step,
@@ -60,6 +74,7 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
     full = tomllib.load(open(args.config, "rb"))
     mcfg = ModelConfig.from_dict(full["model"])
@@ -88,10 +103,18 @@ def main():
 
     tps = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
     model.train()
+    start_step = 0
+    last_path = os.path.join(cfg["out_dir"], "last.pt")
+    if args.resume and os.path.exists(last_path):
+        ck0 = torch.load(last_path, map_location=device, weights_only=False)
+        model.load_state_dict(ck0["model"])
+        opt.load_state_dict(ck0["optimizer"])
+        start_step = int(ck0.get("step", 0))
+        print("resumed from", last_path, "step", start_step, flush=True)
     t0 = time.time()
     loss_acc = 0.0
     best = float("inf")
-    for step in range(cfg["max_steps"]):
+    for step in range(start_step, cfg["max_steps"]):
         lr = get_lr(step, cfg)
         for g in opt.param_groups:
             g["lr"] = lr
@@ -136,6 +159,7 @@ def main():
                 save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg)
         if (step + 1) % cfg.get("save_interval", 2000) == 0:
             save_ckpt(os.path.join(cfg["out_dir"], "last.pt"), model, opt, step + 1, cfg, mcfg)
+            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg)
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print("time budget", flush=True)
             break
