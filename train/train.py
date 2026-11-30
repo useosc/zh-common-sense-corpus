@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import TokenDataset  # noqa: E402
 from model import build_model, count_params  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
+from swan import Swan  # noqa: E402
 
 
 def get_lr(step: int, cfg: dict) -> float:
@@ -106,6 +107,7 @@ def main() -> None:
 
     ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len)
     model = build_model(mcfg).to(device)
+    swan = Swan("zh-common-sense", cfg.get("run_name", "v2"), {"model": mcfg.__dict__})
     n_all = count_params(model)
     n_nonemb = count_params(model, non_embedding=True)
     print(f"model={mcfg.arch} params={n_all/1e6:.2f}M (non-embedding {n_nonemb/1e6:.2f}M)")
@@ -166,6 +168,7 @@ def main() -> None:
             print(json.dumps(rec), flush=True)
             log_f.write(json.dumps(rec) + "\n")
             log_f.flush()
+            swan.log({"train/loss": rec["loss"], "train/lr": rec["lr"], "train/tok_per_s": rec["tok_per_s"]}, step=step + 1)
             loss_acc = 0.0
 
         if (step + 1) % cfg["eval_interval"] == 0 or (step + 1) == cfg["max_steps"]:
@@ -174,6 +177,7 @@ def main() -> None:
             print("EVAL", json.dumps(rec), flush=True)
             log_f.write(json.dumps({**rec, "eval": True}) + "\n")
             log_f.flush()
+            swan.log({"val/loss": val, "val/ppl": math.exp(val)}, step=step + 1)
             if val < best_val:
                 best_val = val
                 save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg)
@@ -187,6 +191,7 @@ def main() -> None:
             break
 
     save_ckpt(ckpt_path, model, opt, cfg["max_steps"], cfg, mcfg)
+    swan.finish()
     log_f.close()
     print(f"done in {(time.time() - t0) / 60:.1f} min, best val={best_val:.4f}")
 

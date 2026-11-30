@@ -18,6 +18,7 @@ except ModuleNotFoundError:
     import tomli as tomllib
 
 from data_weighted import BucketDataset  # noqa: E402
+from swan import Swan  # noqa: E402
 from model import build_model, count_params  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 
@@ -60,6 +61,7 @@ def main():
     os.makedirs(cfg["out_dir"], exist_ok=True)
     log = open(os.path.join(cfg["out_dir"], "metrics.jsonl"), "a", encoding="utf-8")
     ds = BucketDataset(cfg["data_dir"], mcfg.max_seq_len, weights)
+    swan = Swan("zh-common-sense", cfg.get("run_name", "v3"), {"model": mcfg.__dict__, "weights": weights})
     print("bucket probs", {k: round(v, 3) for k, v in ds.probs.items()}, flush=True)
     model = build_model(mcfg).to(device)
     print(f"params {count_params(model)/1e6:.1f}M", flush=True)
@@ -94,6 +96,7 @@ def main():
             print(json.dumps(rec), flush=True)
             log.write(json.dumps(rec) + "\n")
             log.flush()
+            swan.log({"train/loss": rec["loss"], "train/lr": rec["lr"], "train/tok_per_s": rec["tok_per_s"]}, step=step + 1)
             loss_acc = 0.0
         if (step + 1) % cfg["eval_interval"] == 0:
             model.eval()
@@ -110,6 +113,7 @@ def main():
             print("EVAL", json.dumps(rec), flush=True)
             log.write(json.dumps({**rec, "eval": True}) + "\n")
             log.flush()
+            swan.log({"val/loss": v, "val/ppl": math.exp(v)}, step=step + 1)
             if v < best:
                 best = v
                 save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg)
@@ -119,6 +123,7 @@ def main():
             print("time budget", flush=True)
             break
     save_ckpt(os.path.join(cfg["out_dir"], "last.pt"), model, opt, cfg["max_steps"], cfg, mcfg)
+    swan.finish()
     print("done", round((time.time() - t0) / 60, 1), "min", flush=True)
 
 

@@ -7,6 +7,8 @@ import sys
 
 import paramiko
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 info = json.load(open("ssh_info.json"))
 client = paramiko.SSHClient()
 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())

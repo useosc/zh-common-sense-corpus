@@ -1,11 +1,10 @@
-"""Run a local shell script on the AutoDL instance via SFTP + bash.
-
-  python scripts/adl_run.py scripts/remote_check.sh
-"""
+"""Run a local shell script on the AutoDL instance via SFTP + bash."""
 import json
 import sys
 
 import paramiko
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 info = json.load(open("ssh_info.json"))
 client = paramiko.SSHClient()
