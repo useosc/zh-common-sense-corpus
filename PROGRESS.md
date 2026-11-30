@@ -76,3 +76,14 @@
 - `pack_by_bucket.py`：每个 bucket 单独 bin。
 - `train/data_weighted.py` + `train_weighted.py`：按层级权重采样，不再物理重复。
 - `configs/v3_236m.toml`：236M 模型，30k 步 ≈ 9.8 亿 tokens。
+
+## 2026-11-30 08:45 | v3 | 多源下载与清洗完成
+- 120 个文件、186.7GB 原始（SkyPile 110 + FineWeb-2 中文 4 + 维基中文 6），约 1 小时下完。
+- 过滤保留 21GB parquet（120 个 part），保留率约 19%；原始文件边过滤边删除。
+- **唯一化**：1,094 万训练 + 11 万验证篇唯一文档，**81 亿字符（约 50 亿 tokens）**；
+  来源：skypile 902 万、fineweb2 172 万、wikipedia 30 万；13GB parquet。
+- 物理重复已彻底去掉：现在每篇只存一份，训练时按 bucket 权重采样。
+
+## 2026-11-30 09:25 | v3 | 训练启动
+- v3 236M（d=1024 / 18 层 / 16 头 / FFN 2816），30k 步 × 32,768 tokens ≈ 9.8 亿 tokens。
+- 4080S 上 30,200 tokens/s，约 8.6 小时；预计 18:00 前后完成。
