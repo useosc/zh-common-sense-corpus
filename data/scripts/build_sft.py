@@ -126,8 +126,12 @@ def iter_unknown():
                 j = json.loads(line)
             except Exception:
                 continue
-            q = j.get("question") or j.get("prompt")
-            a = j.get("answer") or j.get("response")
+            text = j.get("text", "")
+            if "\n答：" not in text:
+                continue
+            q, a = text.split("\n答：", 1)
+            q = q.replace("问：", "", 1).strip()
+            a = a.strip()
             if q and a:
                 yield "unknown", [("user", q), ("assistant", a)]
 
@@ -192,6 +196,8 @@ def main():
     for stream in streams:
         for source, msgs in stream:
             stats["raw"] += 1
+            if source == "firefly" and stats["sources"].get("firefly", 0) >= 150_000:
+                continue
             if not valid(msgs):
                 continue
             text = json.dumps(msgs, ensure_ascii=False)
