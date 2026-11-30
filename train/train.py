@@ -7,6 +7,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import math
 import os
@@ -66,6 +67,20 @@ def evaluate(model, ds: TokenDataset, cfg: dict, device: str) -> float:
             losses.append(loss.item())
     model.train()
     return sum(losses) / len(losses)
+
+
+def archive_ckpt(out_dir: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
+                 keep: int = 3) -> None:
+    arch = os.path.join(out_dir, "archive")
+    os.makedirs(arch, exist_ok=True)
+    path = os.path.join(arch, f"step_{step:06d}.pt")
+    save_ckpt(path, model, opt, step, cfg, model_cfg)
+    files = sorted(glob.glob(os.path.join(arch, "step_*.pt")))
+    for f in files[:-keep]:
+        try:
+            os.remove(f)
+        except OSError:
+            pass
 
 
 def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig) -> None:
@@ -201,6 +216,7 @@ def main() -> None:
 
         if (step + 1) % cfg["save_interval"] == 0:
             save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg)
+            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg)
 
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print(f"time budget reached at step {step + 1}", flush=True)
