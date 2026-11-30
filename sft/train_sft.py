@@ -1,0 +1,178 @@
+"""SFT trainer for the v3 236M model (chat format, assistant-only loss)."""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import math
+import os
+import random
+import sys
+
+import numpy as np
+import pyarrow.parquet as pq
+import torch
+from tokenizers import Tokenizer
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from model import build_model  # noqa: E402
+from model.base import ModelConfig  # noqa: E402
+from swan import Swan  # noqa: E402
+
+
+def build_example(tok, msgs, max_len):
+    ids, labels = [], []
+    im_start = tok.token_to_id("<|im_start|>")
+    im_end = tok.token_to_id("<|im_end|>")
+    for role, text in msgs:
+        piece = tok.encode(f"{role}\n{text}", add_special_tokens=False).ids
+        ids += [im_start] + piece + [im_end]
+        labels += [-100] * (1 + len(piece))
+        if role == "assistant":
+            labels[-1] = im_end
+            # assistant content tokens are the last len(piece) labels
+            labels[-len(piece) - 1 : -1] = piece
+        ids += [10] if False else []  # no separator; template already has \n
+    ids = ids[:max_len]
+    labels = labels[:max_len]
+    return ids, labels
+
+
+def load_rows(pattern):
+    rows = []
+    for path in sorted(glob.glob(pattern)):
+        pf = pq.ParquetFile(path)
+        for batch in pf.iter_batches(batch_size=4096, columns=["messages"]):
+            rows.extend(batch.column("messages").to_pylist())
+    return rows
+
+
+def collate(rows, tok, max_len, pad_id=0):
+    xs, ys = [], []
+    for r in rows:
+        msgs = json.loads(r)
+        ids, labs = build_example(tok, msgs, max_len)
+        if len(ids) < 8:
+            continue
+        xs.append(ids)
+        ys.append(labs)
+    if not xs:
+        return None
+    L = max(len(x) for x in xs)
+    x = np.full((len(xs), L), pad_id, dtype=np.int64)
+    y = np.full((len(xs), L), -100, dtype=np.int64)
+    for i, (a, b) in enumerate(zip(xs, ys)):
+        x[i, : len(a)] = a
+        y[i, : len(b)] = b
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default="checkpoints/model_v3/best.pt")
+    ap.add_argument("--data", default="data/sft")
+    ap.add_argument("--out", default="checkpoints/sft_v3")
+    ap.add_argument("--epochs", type=int, default=3)
+    ap.add_argument("--bs", type=int, default=8)
+    ap.add_argument("--accum", type=int, default=4)
+    ap.add_argument("--lr", type=float, default=2e-5)
+    ap.add_argument("--max-len", type=int, default=768)
+    ap.add_argument("--max-minutes", type=float, default=0)
+    args = ap.parse_args()
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    torch.backends.cuda.matmul.allow_tf32 = True
+    tok = Tokenizer.from_file("tokenizer/artifacts/tokenizer.json")
+    pad_id = tok.token_to_id("<|endoftext|>") or 0
+
+    ck = torch.load(args.ckpt, map_location=device, weights_only=False)
+    mcfg = ModelConfig(**ck["model_cfg"])
+    model = build_model(mcfg).to(device)
+    model.load_state_dict(ck["model"])
+    print(f"loaded {args.ckpt} step={ck.get('step')}")
+
+    train_rows = load_rows(os.path.join(args.data, "train-*.parquet"))
+    val_rows = load_rows(os.path.join(args.data, "val-*.parquet"))
+    random.seed(0)
+    random.shuffle(train_rows)
+    print(f"train={len(train_rows)} val={len(val_rows)}")
+
+    swan = Swan("zh-common-sense", "sft-v3", {"ckpt": args.ckpt, "lr": args.lr})
+    os.makedirs(args.out, exist_ok=True)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)
+    steps_per_epoch = math.ceil(len(train_rows) / (args.bs * args.accum))
+    total_steps = steps_per_epoch * args.epochs
+    warmup = min(200, total_steps // 20)
+    log = open(os.path.join(args.out, "metrics.jsonl"), "a", encoding="utf-8")
+    t0 = time.time() if False else __import__("time").time()
+    step = 0
+    best = float("inf")
+
+    def lr_at(s):
+        if s < warmup:
+            return args.lr * (s + 1) / warmup
+        r = (s - warmup) / max(1, total_steps - warmup)
+        return 0.05 * args.lr + 0.5 * (1 + math.cos(math.pi * r)) * (args.lr - 0.05 * args.lr)
+
+    for epoch in range(args.epochs):
+        model.train()
+        for i in range(0, len(train_rows) - args.bs * args.accum, args.bs * args.accum):
+            batch = train_rows[i : i + args.bs * args.accum]
+            opt.zero_grad(set_to_none=True)
+            total = 0.0
+            for j in range(0, len(batch), args.bs):
+                c = collate(batch[j : j + args.bs], tok, args.max_len, pad_id)
+                if c is None:
+                    continue
+                x, y = c[0].to(device), c[1].to(device)
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    _, loss, _ = model(x, y)
+                (loss / (len(batch) / args.bs)).backward()
+                total += loss.item() / (len(batch) / args.bs)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            for g in opt.param_groups:
+                g["lr"] = lr_at(step)
+            opt.step()
+            step += 1
+            if step % 20 == 0:
+                rec = {"step": step, "loss": round(total, 4), "lr": round(lr_at(step), 8),
+                       "elapsed_min": round((__import__("time").time() - t0) / 60, 1)}
+                print(json.dumps(rec), flush=True)
+                log.write(json.dumps(rec) + "\n")
+                log.flush()
+                swan.log({"train/loss": rec["loss"], "train/lr": rec["lr"]}, step=step)
+            if step % 500 == 0:
+                model.eval()
+                losses = []
+                with torch.no_grad():
+                    for k in range(0, min(len(val_rows), 400), args.bs):
+                        c = collate(val_rows[k : k + args.bs], tok, args.max_len, pad_id)
+                        if c is None:
+                            continue
+                        x, y = c[0].to(device), c[1].to(device)
+                        with torch.autocast("cuda", dtype=torch.bfloat16):
+                            _, loss, _ = model(x, y)
+                        losses.append(loss.item())
+                model.train()
+                v = sum(losses) / max(len(losses), 1)
+                print("EVAL", step, round(v, 4), flush=True)
+                swan.log({"val/loss": v}, step=step)
+                if v < best:
+                    best = v
+                    torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__,
+                                "step": step, "val_loss": v}, os.path.join(args.out, "best.pt"))
+            if args.max_minutes and (__import__("time").time() - t0) / 60 > args.max_minutes:
+                print("time budget", flush=True)
+                torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},
+                           os.path.join(args.out, "last.pt"))
+                swan.finish()
+                return
+    torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},
+               os.path.join(args.out, "last.pt"))
+    swan.finish()
+    print("sft done", step)
+
+
+if __name__ == "__main__":
+    main()
