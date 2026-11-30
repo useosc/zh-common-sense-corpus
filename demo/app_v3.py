@@ -22,36 +22,52 @@ from model.base import ModelConfig  # noqa: E402
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 V3_TOK = os.path.join(ROOT, "tokenizer/v3/tokenizer.json")
 MODELS = {
+    "sft": (os.path.join(ROOT, "checkpoints/sft_local/best.pt"), V3_TOK, "sft"),
     "v3": (os.path.join(ROOT, "checkpoints/v3_local/best.pt"), V3_TOK, "base"),
     "mid": (os.path.join(ROOT, "checkpoints/mid_local/best.pt"), V3_TOK, "base"),
-    "sft": (os.path.join(ROOT, "checkpoints/sft_local/best.pt"), V3_TOK, "sft"),
 }
 _cache = {}
 app = Flask(__name__)
 
 STYLE = """
-body{background:#0f1115;color:#e8eaf0;font:15px/1.65 -apple-system,"Microsoft YaHei",sans-serif;margin:0}
-nav{display:flex;gap:18px;padding:14px 22px;border-bottom:1px solid #222838;align-items:center}
-nav b{color:#7aa2ff}nav a{color:#9aa4bb;text-decoration:none}nav a:hover{color:#fff}
-main{max-width:920px;margin:0 auto;padding:22px}
+:root{--bg:#0f1115;--panel:#171a21;--line:#252b38;--txt:#e8eaf0;--dim:#8b93a7;--acc:#4f8cff}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font:15px/1.65 -apple-system,"Microsoft YaHei",sans-serif;margin:0}
+nav{display:flex;gap:18px;padding:13px 22px;border-bottom:1px solid var(--line);align-items:center;position:sticky;top:0;background:rgba(15,17,21,.92);backdrop-filter:blur(6px);z-index:9}
+nav b{color:#7aa2ff;font-weight:600}nav a{color:var(--dim);text-decoration:none;font-size:14px}nav a:hover{color:#fff}
+main{max-width:880px;margin:0 auto;padding:22px 18px 60px}
 h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:22px 0 8px}
-.sub{color:#8b93a7;font-size:12.5px;margin-bottom:16px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-textarea{width:100%;min-height:76px;background:#171a21;color:#e8eaf0;border:1px solid #2a3040;border-radius:10px;padding:10px;font:inherit}
-button{background:#4f8cff;color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;cursor:pointer}
-button.ghost{background:#232838}
-select,input[type=number]{background:#171a21;color:#e8eaf0;border:1px solid #2a3040;border-radius:8px;padding:6px 8px;font:inherit}
-.out{background:#171a21;border:1px solid #232733;border-radius:10px;padding:12px;white-space:pre-wrap;min-height:20px}
-.meta{color:#8b93a7;font-size:11.5px}
-table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{border-bottom:1px solid #222838;padding:7px 8px;text-align:left}
-th{color:#9aa4bb;font-weight:500}.ok{color:#5fd28a}.bad{color:#ff7b7b}
-.chip{display:inline-block;background:#1d2433;border:1px solid #2a3040;border-radius:999px;padding:2px 9px;font-size:12px;margin:2px;cursor:pointer}
-.banner{background:#1b2130;border:1px solid #2a3040;border-radius:10px;padding:10px 12px;font-size:13px;color:#c3cbdd;margin-bottom:16px}
+.sub{color:var(--dim);font-size:12.5px;margin-bottom:16px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input[type=number],textarea{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit}
+textarea{width:100%;min-height:64px;resize:vertical}
+button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;cursor:pointer}
+button.ghost{background:#232838;color:#c9d1e3}
+button:disabled{opacity:.45;cursor:default}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:260px;max-height:56vh;overflow-y:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:#12151b;margin-bottom:12px}
+.msg{display:flex;gap:9px;max-width:100%}
+.msg .who{font-size:11px;color:var(--dim);min-width:34px;padding-top:4px}
+.bubble{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;white-space:pre-wrap;word-break:break-word;max-width:100%}
+.msg.user{flex-direction:row-reverse}
+.msg.user .bubble{background:#1f2b45;border-color:#2b3a5c}
+.msg.user .who{text-align:right}
+.empty{color:#5c6478;font-size:13px;text-align:center;padding:60px 0}
+.inrow{display:flex;gap:10px;align-items:flex-end}
+.inrow textarea{flex:1}
+.switch{display:flex;align-items:center;gap:7px;color:#c3cbdd;font-size:13.5px;user-select:none;cursor:pointer}
+.switch input{accent-color:var(--acc);width:16px;height:16px}
+.meta{color:var(--dim);font-size:11.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left}
+th{color:var(--dim);font-weight:500}.ok{color:#5fd28a}.bad{color:#ff7b7b}
+.banner{background:#1b2130;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#c3cbdd;margin-bottom:16px}
+.chip{display:inline-block;background:#1d2433;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;margin:2px;cursor:pointer;color:#c9d1e3}
+.chip:hover{border-color:#3a4a6a}
 """
 
 NAV = """<nav><b>中文常识模型</b>
 <a href="/">概览</a><a href="/chat">对话</a><a href="/probe">常识探针</a>
-<span style="flex:1"></span><a href="https://huggingface.co/hellorobot/zh-common-sense-236m-v3" target="_blank">HF 模型</a>
+<span style="flex:1"></span>
+<a href="https://huggingface.co/hellorobot/zh-common-sense-236m-v3" target="_blank">HF 模型</a>
 <a href="https://github.com/useosc/zh-common-sense-corpus" target="_blank">GitHub</a></nav>"""
 
 
@@ -59,7 +75,7 @@ def load(name: str):
     if name not in _cache:
         path, tokp, kind = MODELS[name]
         if not os.path.exists(path):
-            raise FileNotFoundError(f"{path} 不存在（还没下载/上传）")
+            raise FileNotFoundError(f"{path} 不存在")
         ck = torch.load(path, map_location=DEV, weights_only=False)
         cfg = ModelConfig(**ck["model_cfg"])
         m = build_model(cfg).to(DEV)
@@ -84,11 +100,17 @@ def gen_base(name: str, prompt: str, n: int, temp: float):
 def gen_chat(name: str, messages, n: int, temp: float):
     m, tok, _ = load(name)
     im_end = tok.token_to_id("<|im_end|>")
-    text = ""
-    for role, content in messages:
-        text += f"<|im_start|>{role}\n{content}\n<|im_end|>"
-    text += "<|im_start|>assistant\n"
-    ids = tok.encode(text, add_special_tokens=False).ids
+    msgs = list(messages)
+    # keep the prompt within the trained context (512): drop oldest turns
+    while True:
+        text = ""
+        for role, content in msgs:
+            text += f"<|im_start|>{role}\n{content}\n<|im_end|>"
+        text += "<|im_start|>assistant\n"
+        ids = tok.encode(text, add_special_tokens=False).ids
+        if len(ids) <= 480 or len(msgs) <= 1:
+            break
+        msgs = msgs[2:] if len(msgs) >= 3 else msgs[-1:]
     x = torch.tensor([ids], device=DEV)
     t0 = time.time()
     with torch.no_grad():
@@ -126,16 +148,15 @@ def index():
     body = f"""
 <h1>中文常识模型 · v3</h1>
 <div class="sub">236M 参数 · 唯一化语料约 50 亿 tokens · 层级加权采样训练 9.8 亿 tokens</div>
-<div class="banner">v3 的常识探针是三次里最好的（47.1%），但“知道自己不知道”仍未出现（弃答 0%）。<br>
-对话页用 SFT 模型；基座续写会暴露它“只会接着写”的特点。</div>
+<div class="banner">SFT 正在训练，对话页可用中间检查点先测格式与语感；事实/去重复仍不理想。</div>
 <h2>指标对比</h2>
 <table><tr><th>模型</th><th>val loss</th><th>常识探针</th><th>弃答率</th><th>BPB</th></tr>{trs}</table>
-<h2>本次改进了什么</h2>
+<h2>本轮改动</h2>
 <ul>
-<li>数据：73GB/1 源 → <b>186.7GB/3 源</b>（SkyPile + FineWeb-2 + 维基），1,094 万唯一文档</li>
-<li>存储：去掉物理重复，按层级权重采样（T0 6 / T1 3 / U 4 / F2 2 …）</li>
-<li>模型：100M → <b>236M</b>；训练 7.9 亿 → 9.8 亿 tokens</li>
-<li>修复：tokenizer 被覆盖导致评测乱码，现打包会记录 sha256，训练前校验</li>
+<li>数据：73GB/1 源 → <b>186.7GB/3 源</b>，1,094 万唯一文档（去掉物理重复）</li>
+<li>模型：100M → <b>236M</b>；训练 9.8 亿 tokens，按层级权重采样</li>
+<li>mid 实验失败已记录（lr 过高导致遗忘）；SFT 改为直接从 v3 基座出发</li>
+<li>评测链路修复 tokenizer 被覆盖问题，打包时记录 sha256</li>
 </ul>
 <p class="meta">数据集：<a href="https://huggingface.co/datasets/hellorobot/zh-common-sense-corpus-v3" target="_blank">corpus-v3</a> ·
 <a href="https://huggingface.co/datasets/hellorobot/zh-common-sense-sft-v1" target="_blank">sft-v1</a> ·
@@ -148,50 +169,78 @@ def index():
 def chat_page():
     has_sft = os.path.exists(MODELS["sft"][0])
     has_mid = os.path.exists(MODELS["mid"][0])
-    opts = ("" if not has_sft else '<option value="sft">SFT 对话模型</option>') + \
-           '<option value="v3">v3 基座（续写）</option>' + \
-           ("" if not has_mid else '<option value="mid">mid 检查点（续写）</option>')
+    opts = []
+    if has_sft:
+        opts.append('<option value="sft">SFT 对话模型</option>')
+    opts.append('<option value="v3">v3 基座（续写）</option>')
+    if has_mid:
+        opts.append('<option value="mid">mid 检查点（续写）</option>')
     body = f"""
 <h1>对话测试</h1>
-<div class="sub">SFT 模型用 ChatML 模板；基座模型只做续写，不会“回答问题”，这是预期差异</div>
-<div class="row"><label>模型 <select id=m>{opts}</select></label>
-<label>温度 <input id=temp type=range min=0 max=1.2 step=0.1 value=0.7> <span id=tv>0.7</span></label>
-<label>长度 <input id=n type=number value=120 min=10 max=400 style="width:76px"></label>
-<button id=go>发送</button><span id=st class=meta></span></div>
-<div class="row" id=chips></div>
-<textarea id=q placeholder="例如：你好，请介绍一下你自己。"></textarea>
-<div class="out" id=out style="margin-top:12px">（输出会显示在这里）</div>
-<div class=meta style="margin-top:8px">SFT 模型是多轮对话：连续提问会带上历史。</div>
+<div class="sub">SFT 走 ChatML；基座模型只做续写。历史记忆关掉时每次只发当前问题。</div>
+<div class="bar">
+  <label>模型 <select id=m>{''.join(opts)}</select></label>
+  <label class="switch"><input type=checkbox id=mem> 带历史记忆</label>
+  <label>温度 <input id=temp type=range min=0 max=1.2 step=0.1 value=0.7> <span id=tv>0.7</span></label>
+  <label>长度 <input id=n type=number value=120 min=16 max=400 style="width:76px"></label>
+  <button class="ghost" id=clear>清空对话</button>
+  <span id=st class=meta></span>
+</div>
+<div class="row" id=chips style="margin-bottom:10px"></div>
+<div class="chat" id=chat><div class="empty">输入问题，或在下面点一个示例开始</div></div>
+<div class="inrow">
+  <textarea id=q placeholder="输入问题，Enter 发送，Shift+Enter 换行"></textarea>
+  <button id=go>发送</button>
+</div>
+<div class="meta" style="margin-top:8px">提示：100M/236M 基座能力有限，事实错误和重复很常见；这里看的是格式与语感。</div>
 <script>
 const chips=["你好，请介绍一下你自己。","一天有多少个小时？","中国的首都是哪里？","中午吃什么比较好？","我感冒了应该注意什么？","相对论是什么？","讲个笑话吧。"];
-const box=document.getElementById('chips');
-chips.forEach(t=>{{const b=document.createElement('span');b.className='chip';b.textContent=t;b.onclick=()=>{{document.getElementById('q').value=t;}};box.appendChild(b);}});
+const chipBox=document.getElementById('chips');
+chips.forEach(t=>{{const b=document.createElement('span');b.className='chip';b.textContent=t;b.onclick=()=>{{document.getElementById('q').value=t;document.getElementById('q').focus();}};chipBox.appendChild(b);}});
 document.getElementById('temp').oninput=e=>document.getElementById('tv').textContent=e.target.value;
+const chat=document.getElementById('chat');
+function addMsg(who,text){{
+  const empty=chat.querySelector('.empty'); if(empty) empty.remove();
+  const d=document.createElement('div'); d.className='msg '+who;
+  const w=document.createElement('div'); w.className='who'; w.textContent=who==='user'?'你':'模型';
+  const b=document.createElement('div'); b.className='bubble'; b.textContent=text;
+  d.appendChild(w); d.appendChild(b); chat.appendChild(d); chat.scrollTop=chat.scrollHeight;
+  return b;
+}}
 let history=[];
+function renderEmpty(){{chat.innerHTML='<div class="empty">输入问题，或在下面点一个示例开始</div>';}}
+document.getElementById('clear').onclick=()=>{{history=[];renderEmpty();}};
+document.getElementById('q').addEventListener('keydown',e=>{{
+  if(e.key==='Enter'&&!e.shiftKey){{e.preventDefault();run();}}
+}});
 async function run(){{
   const q=document.getElementById('q').value.trim(); if(!q)return;
   const model=document.getElementById('m').value;
-  const btn=document.getElementById('go');btn.disabled=true;
+  const useMem=document.getElementById('mem').checked;
+  const btn=document.getElementById('go'); btn.disabled=true;
   document.getElementById('st').textContent='生成中…';
+  addMsg('user',q); document.getElementById('q').value='';
+  const outBubble=addMsg('assistant','…');
   try{{
     let r,j;
     if(model==='sft'){{
-      history.push(['user',q]);
+      const msgs = useMem ? history.concat([['user',q]]) : [['user',q]];
       r=await fetch('/api/chat',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{messages:history,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
-      j=await r.json(); if(j.text) history.push(['assistant',j.text]);
+        body:JSON.stringify({{messages:msgs,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
+      j=await r.json();
+      if(j.text){{ history.push(['user',q]); history.push(['assistant',j.text]); }}
     }}else{{
       r=await fetch('/api/gen',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{q,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
+        body:JSON.stringify({{model,q,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
       j=await r.json();
     }}
-    document.getElementById('out').textContent=(j.text||j.error||'');
+    outBubble.textContent=j.text||j.error||'（空）';
     document.getElementById('st').textContent=j.tok_s?j.tok_s.toFixed(1)+' tok/s':'';
-  }}catch(e){{document.getElementById('out').textContent=String(e);}}
-  btn.disabled=false;
+  }}catch(e){{outBubble.textContent=String(e);document.getElementById('st').textContent='出错';}}
+  chat.scrollTop=chat.scrollHeight; btn.disabled=false;
 }}
 document.getElementById('go').onclick=run;
-document.getElementById('m').onchange=()=>{{history=[];}};
+document.getElementById('m').onchange=()=>{{history=[];renderEmpty();}};
 </script>"""
     return page(body)
 
