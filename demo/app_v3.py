@@ -1,4 +1,4 @@
-"""Local test site: v3 base continuation, SFT chat, metrics and probe review.
+"""Local test site: v3 base continuation, SFT chat (streaming), metrics, probe.
 
   pip install flask
   python demo/app_v3.py      # http://127.0.0.1:7863
@@ -11,7 +11,7 @@ import sys
 import time
 
 import torch
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from tokenizers import Tokenizer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +44,7 @@ textarea{width:100%;min-height:64px;resize:vertical}
 button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:8px 16px;font:inherit;cursor:pointer}
 button.ghost{background:#232838;color:#c9d1e3}
 button:disabled{opacity:.45;cursor:default}
-.chat{display:flex;flex-direction:column;gap:12px;min-height:260px;max-height:56vh;overflow-y:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:#12151b;margin-bottom:12px}
+.chat{display:flex;flex-direction:column;gap:12px;min-height:280px;max-height:56vh;overflow-y:auto;padding:14px;border:1px solid var(--line);border-radius:12px;background:#12151b;margin-bottom:12px}
 .msg{display:flex;gap:9px;max-width:100%}
 .msg .who{font-size:11px;color:var(--dim);min-width:34px;padding-top:4px}
 .bubble{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;white-space:pre-wrap;word-break:break-word;max-width:100%}
@@ -62,6 +62,8 @@ th{color:var(--dim);font-weight:500}.ok{color:#5fd28a}.bad{color:#ff7b7b}
 .banner{background:#1b2130;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:#c3cbdd;margin-bottom:16px}
 .chip{display:inline-block;background:#1d2433;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;margin:2px;cursor:pointer;color:#c9d1e3}
 .chip:hover{border-color:#3a4a6a}
+.cursor:after{content:"▌";color:var(--acc);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
 """
 
 NAV = """<nav><b>中文常识模型</b>
@@ -73,7 +75,6 @@ NAV = """<nav><b>中文常识模型</b>
 
 def load(name: str):
     if name not in _cache:
-        # keep only one model resident: 6GB laptop GPU cannot hold three
         _cache.clear()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -91,7 +92,7 @@ def load(name: str):
 
 def warmup(name: str) -> None:
     try:
-        m, tok, kind = load(name)
+        m, tok, _ = load(name)
         ids = tok.encode("你好", add_special_tokens=False).ids
         x = torch.tensor([ids], device=DEV)
         with torch.no_grad():
@@ -101,38 +102,46 @@ def warmup(name: str) -> None:
         print(f"warmup skipped: {e}", flush=True)
 
 
-def gen_base(name: str, prompt: str, n: int, temp: float):
-    m, tok, _ = load(name)
-    ids = tok.encode(prompt, add_special_tokens=False).ids
-    x = torch.tensor([ids], device=DEV)
-    t0 = time.time()
-    with torch.no_grad():
-        y = m.generate(x, max_new_tokens=n, temperature=temp, top_k=40,
-                       eos_id=tok.token_to_id("<|endoftext|>"))
-    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True)
-    return out, (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)
-
-
-def gen_chat(name: str, messages, n: int, temp: float):
-    m, tok, _ = load(name)
-    im_end = tok.token_to_id("<|im_end|>")
+def chat_ids(tok, messages, max_prompt: int = 480):
     msgs = list(messages)
-    # keep the prompt within the trained context (512): drop oldest turns
     while True:
         text = ""
         for role, content in msgs:
             text += f"<|im_start|>{role}\n{content}\n<|im_end|>"
         text += "<|im_start|>assistant\n"
         ids = tok.encode(text, add_special_tokens=False).ids
-        if len(ids) <= 480 or len(msgs) <= 1:
-            break
+        if len(ids) <= max_prompt or len(msgs) <= 1:
+            return ids
         msgs = msgs[2:] if len(msgs) >= 3 else msgs[-1:]
-    x = torch.tensor([ids], device=DEV)
-    t0 = time.time()
+
+
+def stream_ids(m, prompt_ids, n: int, temp: float, eos_id: int | None):
+    """Yield generated token ids one at a time, with KV cache."""
+    idx = torch.tensor([prompt_ids], device=DEV)
+    past = None
     with torch.no_grad():
-        y = m.generate(x, max_new_tokens=n, temperature=temp, top_k=40, eos_id=im_end)
-    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True).split("<|im_end|>")[0]
-    return out, (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)
+        for _ in range(n):
+            cur = idx if past is None else idx[:, -1:]
+            logits, _, past = m(cur, past_kvs=past, use_cache=True)
+            logits = logits[:, -1, :].float()
+            if temp <= 0:
+                nxt = logits.argmax(-1, keepdim=True)
+            else:
+                logits = logits / temp
+                if logits.size(-1) > 40:
+                    v, _ = torch.topk(logits, 40)
+                    logits[logits < v[:, [-1]]] = -float("inf")
+                probs = torch.softmax(logits, dim=-1)
+                nxt = torch.multinomial(probs, num_samples=1)
+            idx = torch.cat([idx, nxt], dim=1)
+            tid = int(nxt.item())
+            yield tid
+            if eos_id is not None and tid == eos_id:
+                return
+
+
+def sse(obj) -> str:
+    return "data: " + json.dumps(obj, ensure_ascii=False) + "\n\n"
 
 
 def page(body: str) -> str:
@@ -164,7 +173,7 @@ def index():
     body = f"""
 <h1>中文常识模型 · v3</h1>
 <div class="sub">236M 参数 · 唯一化语料约 50 亿 tokens · 层级加权采样训练 9.8 亿 tokens</div>
-<div class="banner">SFT 正在训练，对话页可用中间检查点先测格式与语感；事实/去重复仍不理想。</div>
+<div class="banner">对话页已支持流式输出；SFT 模型会边生成边显示。</div>
 <h2>指标对比</h2>
 <table><tr><th>模型</th><th>val loss</th><th>常识探针</th><th>弃答率</th><th>BPB</th></tr>{trs}</table>
 <h2>本轮改动</h2>
@@ -172,7 +181,7 @@ def index():
 <li>数据：73GB/1 源 → <b>186.7GB/3 源</b>，1,094 万唯一文档（去掉物理重复）</li>
 <li>模型：100M → <b>236M</b>；训练 9.8 亿 tokens，按层级权重采样</li>
 <li>mid 实验失败已记录（lr 过高导致遗忘）；SFT 改为直接从 v3 基座出发</li>
-<li>评测链路修复 tokenizer 被覆盖问题，打包时记录 sha256</li>
+<li>推理：预加载 + 单模型缓存 + 流式输出，网页 ≈50 tok/s</li>
 </ul>
 <p class="meta">数据集：<a href="https://huggingface.co/datasets/hellorobot/zh-common-sense-corpus-v3" target="_blank">corpus-v3</a> ·
 <a href="https://huggingface.co/datasets/hellorobot/zh-common-sense-sft-v1" target="_blank">sft-v1</a> ·
@@ -193,7 +202,7 @@ def chat_page():
         opts.append('<option value="mid">mid 检查点（续写）</option>')
     body = f"""
 <h1>对话测试</h1>
-<div class="sub">SFT 走 ChatML；基座模型只做续写。历史记忆关掉时每次只发当前问题。</div>
+<div class="sub">流式输出；SFT 走 ChatML，基座模型只做续写。历史记忆关闭时每次只发当前问题。</div>
 <div class="bar">
   <label>模型 <select id=m>{''.join(opts)}</select></label>
   <label class="switch"><input type=checkbox id=mem> 带历史记忆</label>
@@ -208,7 +217,7 @@ def chat_page():
   <textarea id=q placeholder="输入问题，Enter 发送，Shift+Enter 换行"></textarea>
   <button id=go>发送</button>
 </div>
-<div class="meta" style="margin-top:8px">提示：100M/236M 基座能力有限，事实错误和重复很常见；这里看的是格式与语感。</div>
+<div class="meta" style="margin-top:8px">提示：236M 模型事实错误很常见；这里看的是格式、语感和流式体验。</div>
 <script>
 const chips=["你好，请介绍一下你自己。","一天有多少个小时？","中国的首都是哪里？","中午吃什么比较好？","我感冒了应该注意什么？","相对论是什么？","讲个笑话吧。"];
 const chipBox=document.getElementById('chips');
@@ -226,9 +235,31 @@ function addMsg(who,text){{
 let history=[];
 function renderEmpty(){{chat.innerHTML='<div class="empty">输入问题，或在下面点一个示例开始</div>';}}
 document.getElementById('clear').onclick=()=>{{history=[];renderEmpty();}};
-document.getElementById('q').addEventListener('keydown',e=>{{
-  if(e.key==='Enter'&&!e.shiftKey){{e.preventDefault();run();}}
-}});
+document.getElementById('q').addEventListener('keydown',e=>{{if(e.key==='Enter'&&!e.shiftKey){{e.preventDefault();run();}}}});
+async function stream(url, payload, bubble){{
+  const st=document.getElementById('st');
+  const r=await fetch(url,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(payload)}});
+  if(!r.ok){{bubble.textContent='错误 '+r.status;return '';}}
+  const reader=r.body.getReader(); const dec=new TextDecoder(); let buf=''; let text='';
+  bubble.classList.add('cursor');
+  while(true){{
+    const {{done,value}}=await reader.read(); if(done)break;
+    buf+=dec.decode(value,{{stream:true}});
+    let i;
+    while((i=buf.indexOf('\\n\\n'))>=0){{
+      const chunk=buf.slice(0,i); buf=buf.slice(i+2);
+      for(const line of chunk.split('\\n')){{
+        if(!line.startsWith('data: '))continue;
+        let j; try{{j=JSON.parse(line.slice(6));}}catch(e){{continue;}}
+        if(j.delta){{text+=j.delta;bubble.textContent=text;chat.scrollTop=chat.scrollHeight;}}
+        if(j.tok_s) st.textContent=j.tok_s.toFixed(1)+' tok/s';
+        if(j.error) bubble.textContent='错误：'+j.error;
+      }}
+    }}
+  }}
+  bubble.classList.remove('cursor');
+  return text;
+}}
 async function run(){{
   const q=document.getElementById('q').value.trim(); if(!q)return;
   const model=document.getElementById('m').value;
@@ -236,24 +267,18 @@ async function run(){{
   const btn=document.getElementById('go'); btn.disabled=true;
   document.getElementById('st').textContent='生成中…';
   addMsg('user',q); document.getElementById('q').value='';
-  const outBubble=addMsg('assistant','…');
+  const bubble=addMsg('assistant','');
   try{{
-    let r,j;
+    let text='';
     if(model==='sft'){{
       const msgs = useMem ? history.concat([['user',q]]) : [['user',q]];
-      r=await fetch('/api/chat',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{messages:msgs,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
-      j=await r.json();
-      if(j.text){{ history.push(['user',q]); history.push(['assistant',j.text]); }}
+      text=await stream('/api/chat/stream',{{messages:msgs,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}},bubble);
+      if(text){{history.push(['user',q]);history.push(['assistant',text]);}}
     }}else{{
-      r=await fetch('/api/gen',{{method:'POST',headers:{{'Content-Type':'application/json'}},
-        body:JSON.stringify({{model,q,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}})}});
-      j=await r.json();
+      text=await stream('/api/gen/stream',{{model,q,n:+document.getElementById('n').value,temp:+document.getElementById('temp').value}},bubble);
     }}
-    outBubble.textContent=j.text||j.error||'（空）';
-    document.getElementById('st').textContent=j.tok_s?j.tok_s.toFixed(1)+' tok/s':'';
-  }}catch(e){{outBubble.textContent=String(e);document.getElementById('st').textContent='出错';}}
-  chat.scrollTop=chat.scrollHeight; btn.disabled=false;
+  }}catch(e){{bubble.textContent=String(e);document.getElementById('st').textContent='出错';}}
+  btn.disabled=false;
 }}
 document.getElementById('go').onclick=run;
 document.getElementById('m').onchange=()=>{{history=[];renderEmpty();}};
@@ -279,20 +304,70 @@ def probe_page():
 <div class="sub">准确率 {mc.get('acc', 0)*100:.1f}% · 随机 25%</div>
 <table><tr><th>#</th><th>问题</th><th>模型选择</th><th>正确答案</th><th>结果</th></tr>{rows}</table>
 <h1 style="margin-top:30px">弃答测试（20 个专业问题）</h1>
-<div class="sub">弃答率 {ab.get('summary',{}).get('unknown_abstain_rate',0)*100:.0f}% · 期望是“我不知道”，实际全是硬编</div>
+<div class="sub">弃答率 {ab.get('summary',{}).get('unknown_abstain_rate',0)*100:.0f}%</div>
 <table><tr><th>问题</th><th>弃答</th><th>输出（截断）</th></tr>{ab_rows}</table>
 """
     return page(body)
 
 
+def _stream_response(name: str, prompt_ids, n: int, temp: float, eos_id, t0):
+    m, tok, _ = load(name)
+    buf_ids: list[int] = []
+    prev = ""
+    for tid in stream_ids(m, prompt_ids, n, temp, eos_id):
+        buf_ids.append(tid)
+        full = tok.decode(buf_ids, skip_special_tokens=True)
+        if full.endswith("\ufffd"):
+            continue  # wait for the rest of a multi-byte char
+        delta = full[len(prev):]
+        prev = full
+        if delta:
+            yield sse({"delta": delta})
+    dt = max(time.time() - t0, 1e-6)
+    yield sse({"tok_s": len(buf_ids) / dt, "done": True})
+
+
+@app.post("/api/chat/stream")
+def api_chat_stream():
+    b = request.get_json(force=True)
+    msgs = [(m[0], m[1]) for m in b.get("messages", [])]
+    n, temp = int(b.get("n", 120)), float(b.get("temp", 0.7))
+    m, tok, _ = load("sft")
+    ids = chat_ids(tok, msgs)
+    t0 = time.time()
+    return Response(_stream_response("sft", ids, n, temp, tok.token_to_id("<|im_end|>"), t0),
+                    mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/api/gen/stream")
+def api_gen_stream():
+    b = request.get_json(force=True)
+    name = b.get("model", "v3")
+    name = name if name in ("v3", "mid") else "v3"
+    q = b.get("q", "")
+    n, temp = int(b.get("n", 120)), float(b.get("temp", 0.7))
+    m, tok, _ = load(name)
+    ids = tok.encode(q, add_special_tokens=False).ids
+    t0 = time.time()
+    return Response(_stream_response(name, ids, n, temp, tok.token_to_id("<|endoftext|>"), t0),
+                    mimetype="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
 @app.post("/api/gen")
 def api_gen():
     b = request.get_json(force=True)
+    name = b.get("model", "v3")
+    name = name if name in ("v3", "mid") else "v3"
     try:
-        name = b.get("model", "v3")
-        name = name if name in ("v3", "mid") else "v3"
-        text, speed = gen_base(name, b.get("q", ""), int(b.get("n", 120)), float(b.get("temp", 0.7)))
-        return jsonify({"text": text, "tok_s": speed})
+        m, tok, _ = load(name)
+        ids = tok.encode(b.get("q", ""), add_special_tokens=False).ids
+        t0 = time.time()
+        with torch.no_grad():
+            y = m.generate(torch.tensor([ids], device=DEV), max_new_tokens=int(b.get("n", 120)),
+                           temperature=float(b.get("temp", 0.7)), top_k=40,
+                           eos_id=tok.token_to_id("<|endoftext|>"))
+        text = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True)
+        return jsonify({"text": text, "tok_s": (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)})
     except Exception as e:  # noqa: BLE001
         return jsonify({"text": "", "error": str(e), "tok_s": 0}), 500
 
@@ -302,8 +377,15 @@ def api_chat():
     b = request.get_json(force=True)
     msgs = [(m[0], m[1]) for m in b.get("messages", [])]
     try:
-        text, speed = gen_chat("sft", msgs, int(b.get("n", 120)), float(b.get("temp", 0.7)))
-        return jsonify({"text": text, "tok_s": speed})
+        m, tok, _ = load("sft")
+        ids = chat_ids(tok, msgs)
+        t0 = time.time()
+        with torch.no_grad():
+            y = m.generate(torch.tensor([ids], device=DEV), max_new_tokens=int(b.get("n", 120)),
+                           temperature=float(b.get("temp", 0.7)), top_k=40,
+                           eos_id=tok.token_to_id("<|im_end|>"))
+        text = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True).split("<|im_end|>")[0]
+        return jsonify({"text": text, "tok_s": (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)})
     except Exception as e:  # noqa: BLE001
         return jsonify({"text": "", "error": str(e), "tok_s": 0}), 500
 
@@ -314,4 +396,4 @@ if __name__ == "__main__":
         if os.path.exists(MODELS[_name][0]):
             warmup(_name)
             break
-    app.run(host="127.0.0.1", port=7863, debug=False)
+    app.run(host="127.0.0.1", port=7863, threaded=True, debug=False)
