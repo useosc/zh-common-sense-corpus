@@ -1,0 +1,31 @@
+[model]
+arch = "dense"
+vocab_size = 32768
+d_model = 1024
+n_layers = 18
+n_heads = 16
+n_kv_heads = 4
+ffn_hidden = 2816
+max_seq_len = 512
+tie_embeddings = true
+rope_theta = 10000.0
+
+[train]
+data_dir = "data/tokenized_mid"
+out_dir = "checkpoints/model_v3_mid"
+batch_size = 16
+grad_accum = 4
+lr = 0.0001
+min_lr = 0.00001
+warmup_steps = 200
+max_steps = 3000
+weight_decay = 0.1
+beta1 = 0.9
+beta2 = 0.95
+grad_clip = 1.0
+eval_interval = 500
+eval_batches = 16
+log_interval = 20
+save_interval = 1500
+seed = 2029
+run_name = "v3-mid"
