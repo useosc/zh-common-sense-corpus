@@ -76,6 +76,7 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--init-from", default="", help="load weights only, fresh optimizer/schedule")
     args = ap.parse_args()
     full = tomllib.load(open(args.config, "rb"))
     mcfg = ModelConfig.from_dict(full["model"])
@@ -105,6 +106,10 @@ def main():
 
     tps = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
     model.train()
+    if args.init_from:
+        ck0 = torch.load(args.init_from, map_location=device, weights_only=False)
+        model.load_state_dict(ck0["model"])
+        print("initialized weights from", args.init_from, "step", ck0.get("step"), flush=True)
     start_step = 0
     last_path = os.path.join(cfg["out_dir"], "last.pt")
     if args.resume and os.path.exists(last_path):
