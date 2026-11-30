@@ -147,7 +147,7 @@ def valid(msgs):
     if any(roles[i] == roles[i + 1] for i in range(len(roles) - 1)):
         return False
     total = sum(len(t) for _, t in msgs)
-    if total < 30 or total > 4000:
+    if total < 30 or total > 6000:
         return False
     for r, t in msgs:
         if len(t) < 2 or zh_ratio(t) < 0.5:
@@ -155,7 +155,7 @@ def valid(msgs):
         if "```" in t:
             return False
         if r == "assistant":
-            if len(t) < 10 or len(t) > 3000:
+            if len(t) < 10 or len(t) > 4000:
                 return False
             if any(w in t[:40] for w in REFUSAL):
                 return False
@@ -196,7 +196,7 @@ def main():
     for stream in streams:
         for source, msgs in stream:
             stats["raw"] += 1
-            if source == "firefly" and stats["sources"].get("firefly", 0) >= 150_000:
+            if source == "firefly" and stats["sources"].get("firefly", 0) >= 30_000:
                 continue
             if not valid(msgs):
                 continue
