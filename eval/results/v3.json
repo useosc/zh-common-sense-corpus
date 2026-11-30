@@ -1,0 +1,8 @@
+{
+  "tag": "v3",
+  "step": 30000,
+  "params": 236491776,
+  "val_loss": 3.6115,
+  "val_ppl": 37.02,
+  "bits_per_byte": 1.1402
+}
