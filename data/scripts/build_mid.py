@@ -61,7 +61,8 @@ def main():
             inp = (j.get("input") or "").strip()
             out = (j.get("output") or "").strip()
             if instr and out:
-                add(f"问：{instr + ('\\n' + inp if inp else '')}\\n答：{out}")
+                q = instr + ("\n" + inp if inp else "")
+                add(f"问：{q}\n答：{out}")
                 cq += 1
 
     wiki = replay = 0
