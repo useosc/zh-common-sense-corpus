@@ -152,6 +152,14 @@ def page(body: str) -> str:
            f"<body>{NAV}<main>{body}</main></body></html>"
 
 
+@app.after_request
+def _no_store(resp):
+    # keep the browser from caching old UI/JS across restarts
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    return resp
+
+
 def load_json(path, default=None):
     try:
         return json.load(open(path, encoding="utf-8"))
