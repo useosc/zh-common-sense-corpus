@@ -14,7 +14,9 @@ import pyarrow.parquet as pq
 import torch
 from tokenizers import Tokenizer
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "train"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import build_model  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
@@ -28,10 +30,10 @@ def build_example(tok, msgs, max_len):
     for role, text in msgs:
         piece = tok.encode(f"{role}\n{text}\n", add_special_tokens=False).ids
         ids += [im_start] + piece + [im_end]
-        labels += [-100] * (1 + len(piece))
         if role == "assistant":
-            labels[-1] = im_end
-            labels[-len(piece) - 1 : -1] = piece
+            labels += [-1] + piece + [im_end]
+        else:
+            labels += [-1] * (len(piece) + 2)
     ids = ids[:max_len]
     labels = labels[:max_len]
     return ids, labels
@@ -51,15 +53,16 @@ def collate(rows, tok, max_len, pad_id=0):
     for r in rows:
         msgs = json.loads(r)
         ids, labs = build_example(tok, msgs, max_len)
-        if len(ids) < 8:
+        if len(ids) < 9:
             continue
-        xs.append(ids)
-        ys.append(labs)
+        # next-token shift: logits at t predict token t+1
+        xs.append(ids[:-1])
+        ys.append(labs[1:])
     if not xs:
         return None
     L = max(len(x) for x in xs)
     x = np.full((len(xs), L), pad_id, dtype=np.int64)
-    y = np.full((len(xs), L), -100, dtype=np.int64)
+    y = np.full((len(xs), L), -1, dtype=np.int64)
     for i, (a, b) in enumerate(zip(xs, ys)):
         x[i, : len(a)] = a
         y[i, : len(b)] = b
@@ -75,7 +78,7 @@ def main():
     ap.add_argument("--bs", type=int, default=8)
     ap.add_argument("--accum", type=int, default=4)
     ap.add_argument("--lr", type=float, default=2e-5)
-    ap.add_argument("--max-len", type=int, default=768)
+    ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--save-interval", type=int, default=200)
     ap.add_argument("--resume", action="store_true")

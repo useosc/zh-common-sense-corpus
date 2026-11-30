@@ -76,7 +76,7 @@ def gen_base(name: str, prompt: str, n: int, temp: float):
     with torch.no_grad():
         y = m.generate(x, max_new_tokens=n, temperature=temp, top_k=40,
                        eos_id=tok.token_to_id("<|endoftext|>"))
-    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=False)
+    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True)
     return out, (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)
 
 
@@ -92,7 +92,7 @@ def gen_chat(name: str, messages, n: int, temp: float):
     t0 = time.time()
     with torch.no_grad():
         y = m.generate(x, max_new_tokens=n, temperature=temp, top_k=40, eos_id=im_end)
-    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=False).split("<|im_end|>")[0]
+    out = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True).split("<|im_end|>")[0]
     return out, (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)
 
 
