@@ -110,3 +110,19 @@
 - 续训方案已备好：`configs/v3_continue.toml`（lr 1e-4→1e-5，30k 步≈10 亿 tokens）、
   `train_weighted.py --init-from`、`scripts/remote_continue_v3.sh`（新机器一键重建 bins+续训）
 - 待用户确认是否开新实例跑「续训 20 亿 tokens」实验
+
+## 2026-12-01 10:10 | 数据研究（本地）
+- 抽查 1 个 SkyPile 分片 6 万篇：style 过滤直接丢 65.4%，分类器阈值 0.8 后总保留约 19%
+- 人工看 50 篇：长文被误杀（冰心/科普/劳动法），SEO/软文漏过（思想汇报、八卦拼接），
+  TF-IDF 学到的是文体不是有用性
+- 方案写入 docs/16-data-plan.md：规则粗筛（分段落、放宽长度）→ Qwen2.5-7B 标注 2 万条
+  → fastText 蒸馏分类器 → 段落级去重 → 分桶 tokenize
+- 目标 600–800GB raw → 100–150GB 文本（25–40B tokens），匹配 1B 模型
+- 脚本已备：data/scripts/label_quality.py（teacher 标注）、train_quality_clf.py（fastText）
+
+## 2026-12-01 10:05 | 推理研究（本地）
+- profiler：每 token 737 个 CUDA kernel、13.6ms，GEMV 约 120 次/token
+- 理论下限 5ms/token（200 tok/s），当前 13.6ms 说明调度开销约 2.7×
+- 量化实测：fp32 74 tok/s、NF4 24、int8 14 —— 量化省显存不省延迟
+- 记录：笔记本 GPU 空闲降频会误导基准，必须先预热 100 token
+- 下一步：CUDA Graph（2–4×）或 Web 端并发批处理
