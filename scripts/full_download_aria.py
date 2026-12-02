@@ -22,6 +22,10 @@ def say(msg):
 
 def fetch(entry):
     path = os.path.join(OUT, entry["name"])
+    base = entry["name"].replace(".jsonl", "").replace(".parquet", "")
+    part = os.path.join("data/processed/full", f"part__{base}.parquet")
+    if os.path.exists(part) and os.path.getsize(part) > 100_000:
+        return path, "already-filtered", 0
     if os.path.exists(path) and os.path.getsize(path) > 1_000_000:
         return path, "skip", os.path.getsize(path)
     for attempt in range(3):

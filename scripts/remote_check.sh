@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-set -x
-source /etc/network_turbo >/dev/null 2>&1 || true
-PY=/root/miniconda3/envs/cs/bin/python
-$PY -V
-$PY -c "import torch, pyarrow, sklearn, tokenizers, huggingface_hub; print('torch', torch.__version__, torch.cuda.is_available())"
 cd /root/autodl-tmp/zh-common-sense-corpus
+echo "parts: $(ls data/processed/full | wc -l)"
+echo "workers: $(pgrep -fc 'data/scripts/filter_full.py')"
+for p in $(pgrep -f 'data/scripts/filter_full.py' | head -3); do
+  awk -v pid=$p '{printf "pid %s utime %s state %s\n", pid, $14, $3}' /proc/$p/stat
+done
+ls -lt data/processed/full | head -2
+tail -3 logs/run_full.log
 df -h / | tail -1
-ls
+date
