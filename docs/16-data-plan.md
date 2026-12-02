@@ -175,3 +175,43 @@ DeepSeek 标注 20–50k 条（多源抽样：SkyPile + FineWeb2 + 维基）
 - 谷时（其余时间，5 折）：约 **¥8–9**
 
 注：DeepSeek 的 context cache 在批量模式下命中率为 0（实测），不要依赖它省钱。
+
+## 11. 参考：OpenCSG Fineweb-Edu-Chinese V2.1 的清洗方式（2026-12-02 查证）
+
+来源：[HF 数据卡](https://huggingface.co/datasets/opencsg/Fineweb-Edu-Chinese-V2.1)、
+[技术报告 arXiv:2501.08197](https://arxiv.org/abs/2501.08197)、OpenCSG 社区文章。
+
+### 流程
+
+1. **数据池**：不只用 CommonCrawl——V1 汇总 Wudao、TeleChat、Map-CC、CCI2、SkyPile；
+   V2 增加 Michao、CCI3、IndustryCorpus2、ChineseWebText；V2.1 又加 map-cc、opencsg-cc
+2. **抽样标注**：从池子随机抽 100 万条，用 LLM 按 0–5 分"教育价值"打分
+   - V1：Qwen2-7B-Instruct，prompt 要求给出理由并以"教育得分：【分数】"结尾
+   - V2：升级为 OpenCSG csg-wukong-enterprise V2（100 万条标注训练）
+   - 社区文章称 V2.1 用 Qwen2.5-14B-Instruct + 改进 prompt
+3. **蒸馏学生**：不是 fastText，而是 **bge-rerank-zh + 线性回归头**（3 epoch，lr 1e-4
+   余弦），用它给全量数据打分
+4. **过滤**：V1 保留 score>3；V2.1 保留 2–5 分并按分数分文件夹（4-5 / 3-4 / 2-3）
+5. **去重**：MinHash，Jaccard 重叠阈值 0.7；V2.1 称冗余率 <0.3%
+6. **规模**（V2.1）：4-5 分 70GB/46B tokens；3-4 分 800GB/530B；2-3 分 1.4TB/930B
+7. **验证**：2B Llama 架构在 V1 上预训练，C-Eval/CMMLU 明显优于同量随机数据
+
+### 与我们方案的对比
+
+| 维度 | OpenCSG V2.1 | 我们（当前） |
+|---|---|---|
+| teacher | Qwen2/2.5-14B、csg-wukong，长 rubric + 理由 | DeepSeek-Flash，短 rubric、只输出分值 |
+| 学生 | bge-rerank-zh + 线性头（~100M） | char n-gram + LR（毫秒级） |
+| 标注量 | 100 万条 | 5 千条（计划 3 万） |
+| 去重 | MinHash 0.7 | 计划 MinHash/SimHash |
+| 分层 | 按分数分文件 | 计划按 bucket 分桶 |
+| 许可 | Apache 2.0 + OpenCSG 社区许可，商用需邮件申请 | 自建，数据源许可需注意 |
+
+### 结论 / 调整
+
+1. 我们的 teacher 更省（¥0.2/千条 vs 他们百万级 14B 推理），但学生偏弱；
+   建议**加一层 bge-reranker-base（约 110M）做二级打分**，只对 fastText 初筛后的
+   30–40% 候选打分，质量接近他们的方案
+2. 他们的"按分数分层"值得借鉴：保留 2 分以上，训练时按分数/层级加权
+3. MinHash 阈值 0.7 可直接采用
+4. 若时间紧，也可以直接使用 V2.1 的 3-4 分档（800GB）作为数据源之一，但商用需申请许可
