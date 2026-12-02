@@ -1,0 +1,27 @@
+{
+  "n_train": 23911,
+  "n_val": 5977,
+  "spearman": 0.7015171505000457,
+  "auc_core3": 0.8064643331069897,
+  "auc_core2": 0.8793285123155804,
+  "keep_10": {
+    "core_prec": 0.441,
+    "sup_prec": 0.95
+  },
+  "keep_15": {
+    "core_prec": 0.401,
+    "sup_prec": 0.948
+  },
+  "keep_25": {
+    "core_prec": 0.357,
+    "sup_prec": 0.908
+  },
+  "keep_35": {
+    "core_prec": 0.315,
+    "sup_prec": 0.862
+  },
+  "keep_47": {
+    "core_prec": 0.273,
+    "sup_prec": 0.795
+  }
+}
