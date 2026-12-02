@@ -19,3 +19,6 @@ ssh_info.json
 instance_id.txt
 !eval/*.jsonl
 !experiments/*.jsonl
+data/study/*.jsonl
+data/study/*.parquet
+data/study/_dl/
