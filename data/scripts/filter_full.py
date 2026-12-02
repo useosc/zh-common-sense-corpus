@@ -22,13 +22,12 @@ VEC_PATH = "classifier/tfidf_char.joblib"
 LR_PATH = "classifier/quality_lr.joblib"
 RD_PATH = "classifier/quality_ridge.joblib"
 CJK = re.compile(r"[\u4e00-\u9fff]")
-_v = _lr = _rd = None
+_v = _rd = None
 
 
 def init():
-    global _v, _lr, _rd
+    global _v, _rd
     _v = joblib.load(VEC_PATH)
-    _lr = joblib.load(LR_PATH)
     _rd = joblib.load(RD_PATH)
 
 
@@ -51,21 +50,20 @@ def work(task):
     path, source, out_dir, keep_ridge = task
     name = os.path.basename(path).replace(".jsonl", "").replace(".parquet", "")
     out = os.path.join(out_dir, f"part__{name}.parquet")
-    rows, buf = [], []
+    rows, buf, buf_full = [], [], []
     total = kept = 0
     t0 = time.time()
 
     def flush():
-        nonlocal buf
+        nonlocal buf, buf_full
         if not buf:
             return
         X = _v.transform(buf)
         r = _rd.predict(X)
-        p = _lr.predict_proba(X)[:, 1]
-        for t, ri, pi in zip(buf, r, p):
+        for t, full, ri in zip(buf, buf_full, r):
             if ri >= keep_ridge:
-                rows.append((t, source, float(ri), float(pi)))
-        buf = []
+                rows.append((full, source, float(ri), 0.0))
+        buf, buf_full = [], []
 
     for t in iter_docs(path):
         total += 1
@@ -74,7 +72,8 @@ def work(task):
             continue
         if len(CJK.findall(t)) / len(t) < 0.5:
             continue
-        buf.append(t[:4000])
+        buf.append(t[:600])
+        buf_full.append(t[:4000])
         if len(buf) >= 512:
             flush()
     flush()
@@ -94,7 +93,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default="data/sources/wave")
     ap.add_argument("--out", default="data/processed/full")
-    ap.add_argument("--workers", type=int, default=48)
+    ap.add_argument("--workers", type=int, default=64)
     ap.add_argument("--keep-ridge", type=float, default=1.5)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
