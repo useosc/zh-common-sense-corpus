@@ -68,8 +68,10 @@ def work(task):
     for t in iter_docs(path):
         total += 1
         t = (t or "").strip()
-        if not (80 <= len(t) <= 4000):
+        if len(t) < 80:
             continue
+        # long docs are valuable (core rate 22.9% for >4000 chars): keep, truncate for storage
+        t = t[:4000]
         if len(CJK.findall(t)) / len(t) < 0.5:
             continue
         buf.append(t[:600])
