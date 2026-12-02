@@ -1,0 +1,21 @@
+{
+  "labels": "data/study/labels_multi30k.jsonl",
+  "n_train": 26900,
+  "n_val": 2988,
+  "score_distribution": {
+    "0": 6747,
+    "1": 9006,
+    "2": 9687,
+    "3": 4393,
+    "4": 55
+  },
+  "holdout": {
+    "auc_core3": 0.8743941288489663,
+    "auc_core2": 0.7930373517535322,
+    "ridge_spearman": 0.7473480958496759,
+    "ridge_auc_core2": 0.9088875781802044
+  },
+  "throughput_docs_per_s": 670230.7,
+  "train_time_s": 125.7,
+  "trained_on": "prompt v3 multi-source labels"
+}
