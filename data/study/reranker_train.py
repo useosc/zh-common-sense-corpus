@@ -15,10 +15,10 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 MODEL = "/root/autodl-tmp/bge-rr"
 LABELS = "/root/autodl-tmp/labels.jsonl"
-MAXLEN = 384
+MAXLEN = 512
 BS = 16
-EPOCHS = 1
-LR = 2e-5
+EPOCHS = 2
+LR = 1e-5
 
 
 class DS(Dataset):

@@ -176,3 +176,15 @@ FineWeb-2 这一片垃圾率远高于 SkyPile，需要按来源单独设阈值�
   - supplement：1.5 ≤ ridge < 2.0（25%，多数是 2 分专业内容）
   - 丢弃：ridge < 1.5（56%）
   - 高纯子集（可选）：p_core ≥ 0.5（6%，77% 真 core）
+
+## reranker v2（2 epoch / 512 长度，2026-12-02，实验 018）
+
+| 学生 | AUC(core≥3) | AUC(≥2) | Spearman | keep10 core |
+|---|---|---|---|---|
+| char n-gram LR | **0.874** | 0.785 | 0.558 | **0.643** |
+| char n-gram Ridge | 0.833 | **0.909** | **0.747** | 0.501 |
+| bge-reranker v1（1ep/384） | 0.806 | 0.879 | 0.702 | 0.441 |
+| bge-reranker v2（2ep/512/lr1e-5） | 0.820 | 0.885 | 0.719 | 0.467 |
+
+结论：v2 比 v1 略好，但仍**没有超过 char n-gram**。278M cross-encoder 在 2.4 万条
+标注上没有优势，继续调参收益不大；暂不采用，保留 n-gram 两级方案。
