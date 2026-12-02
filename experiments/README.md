@@ -61,3 +61,16 @@
 ```bash
 python scripts/experiment.py add checkpoints/model_v3/experiment.json
 ```
+
+## 验证实验的记录要求
+
+数据/过滤类的实验，除了上面的字段，还必须记录：
+
+- **teacher 分布**：各分数档的数量与占比
+- **cost**：实际 tokens（输入/输出/缓存命中）与估算费用
+- **学生指标**：AUC、固定保留率下的 precision/recall、误收/误杀数量
+- **灰色地带**：0.35–0.65 概率区间样本数，是否抽样人工/LLM 复核
+- **换算**：raw GB → tokens 的估算过程
+- **风险与失败**：明确写出"已知偏差"，比如学生偏严、老师误判、分布偏移
+
+对应的机器可读文件：`experiments/filter_eval.json`；可读报告：`docs/18-filter-validation.md`。
