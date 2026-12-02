@@ -1,0 +1,20 @@
+{
+  "total": 79420,
+  "train": 63536,
+  "validation": 15884,
+  "score_distribution": {
+    "0": 17893,
+    "1": 24094,
+    "2": 25827,
+    "3": 11460,
+    "4": 146
+  },
+  "prompt": "v3 calibrated (15-year-old / 80% adult common sense)",
+  "teacher": "deepseek-flash, thinking disabled, 16 docs/request",
+  "sources": [
+    "SkyPile",
+    "FineWeb-2 zh",
+    "Wikipedia zh"
+  ],
+  "max_chars": 600
+}
