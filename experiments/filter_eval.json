@@ -1,0 +1,57 @@
+{
+  "n_train": 23911,
+  "n_val": 5977,
+  "auc": 0.8739547134976324,
+  "positive_rate_teacher": 0.14806759243767775,
+  "thresholds": {
+    "keep_10pct": {
+      "precision": 0.643,
+      "recall": 0.434,
+      "false_positive": 213,
+      "false_negative": 501
+    },
+    "keep_17pct": {
+      "precision": 0.516,
+      "recall": 0.592,
+      "false_positive": 492,
+      "false_negative": 361
+    },
+    "keep_25pct": {
+      "precision": 0.432,
+      "recall": 0.729,
+      "false_positive": 849,
+      "false_negative": 240
+    },
+    "keep_30pct": {
+      "precision": 0.393,
+      "recall": 0.795,
+      "false_positive": 1089,
+      "false_negative": 181
+    },
+    "keep_42pct": {
+      "precision": 0.314,
+      "recall": 0.892,
+      "false_positive": 1721,
+      "false_negative": 96
+    }
+  },
+  "at_prob_0.5": {
+    "tp": 186,
+    "fp": 53,
+    "fn": 699,
+    "tn": 5039,
+    "precision": 0.778,
+    "recall": 0.21
+  },
+  "gray_zone": {
+    "count": 459,
+    "sampled": 459
+  },
+  "teacher_distribution": {
+    "0": 6747,
+    "1": 9006,
+    "2": 9687,
+    "3": 4393,
+    "4": 55
+  }
+}
