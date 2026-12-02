@@ -1,0 +1,23 @@
+{
+  "lr": {
+    "auc_core3": 0.892,
+    "auc_core2": 0.8044,
+    "spearman": 0.598,
+    "keep10_core": 0.6713,
+    "keep10_sup": 0.8741,
+    "keep25_core": 0.4618,
+    "keep25_sup": 0.8144
+  },
+  "ridge": {
+    "auc_core3": 0.8427,
+    "auc_core2": 0.9061,
+    "spearman": 0.7493,
+    "keep10_core": 0.5497,
+    "keep10_sup": 0.9603,
+    "keep25_core": 0.3961,
+    "keep25_sup": 0.9227
+  },
+  "n_train": 63536,
+  "n_val": 15884,
+  "core_rate": 0.1509
+}
