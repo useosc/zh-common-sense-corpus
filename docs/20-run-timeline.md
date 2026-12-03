@@ -11,8 +11,8 @@
 | 下载 6 波 | 01:49:17 | 10:36:10 | **5 小时 44 分**（累计） | 341.6GB raw |
 | 过滤 6 波 | 02:44:41 | 11:13:48 | **3 小时 15 分**（累计） | 71GB parquet |
 | tokenizer 训练 | 11:13:56 | 11:20:24 | **6 分 28 秒** | vocab 32768 |
-| tokenize → bins | 11:45（首个 frag 11:56） | 约 15:00 | **约 3 小时 15 分** | 约 36GB train.bin |
-| **总计（墙钟）** | 01:49 | 约 15:00 | **约 13 小时** | 18B tokens 级 |
+| tokenize → bins | 11:45（首个 frag 11:56） | 15:43:03 | **3 小时 58 分** | 56.4GB train.bin + 0.56GB val.bin |
+| **总计（墙钟）** | 01:49 | 15:43 | **13 小时 54 分** | **28.5B tokens** |
 
 ## 分波明细
 
@@ -57,3 +57,31 @@
 | 700GB | 12h | 7h | 7.5h | 约 26h | ¥42 |
 
 （12 核配额下；若换成 96 核真配额，过滤可快约 8 倍，墙钟约减半。）
+
+## 最终产出（2026-12-03 15:43）
+
+| 项 | 值 |
+|---|---|
+| 原始文档 | 119,271,932 |
+| 保留文档 | 46,662,394（39.1%） |
+| parquet | 71GB，239 个 part |
+| tokenizer | vocab 32768，sha256 `12e21c49...` |
+| tokens_train | **28,183,728,094（28.2B）** |
+| tokens_val | 281,510,901（0.28B） |
+| train.bin | 56.37GB（uint16） |
+| val.bin | 0.56GB |
+| tokenize 耗时 | 14,283 秒（3h58m） |
+| tokenize 吞吐 | 约 1.97M tokens/s |
+| 实例费用（本次） | 约 ¥22 |
+
+产物位置（云端，关机保留）：
+
+- `data/processed/full/`：71GB parquet
+- `data/processed/v4/train.bin`、`val.bin`、`meta.json`
+- `tokenizer/v4/tokenizer.json`
+
+HF 备份：
+
+- 清洗数据：`hellorobot/zh-common-sense-corpus-clean`（239 part）
+- tokenizer + meta：`hellorobot/zh-common-sense-logs`
+- 过滤模型：`hellorobot/zh-common-sense-logs`（ngram）、`zh-common-sense-filter-reranker`（reranker）

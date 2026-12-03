@@ -1,0 +1,40 @@
+[model]
+arch = "dense"
+vocab_size = 32768
+d_model = 1152
+n_layers = 22
+n_heads = 16
+n_kv_heads = 4
+ffn_hidden = 3072
+max_seq_len = 1024
+tie_embeddings = true
+rope_theta = 10000.0
+
+[train]
+data_dir = "data/processed/v4"
+out_dir = "checkpoints/v4_400m"
+batch_size = 8
+grad_accum = 8
+lr = 0.0006
+min_lr = 0.00006
+warmup_steps = 500
+max_steps = 9000
+weight_decay = 0.1
+beta1 = 0.9
+beta2 = 0.95
+grad_clip = 1.0
+eval_interval = 1000
+eval_batches = 20
+log_interval = 20
+save_interval = 2000
+seed = 2029
+run_name = "v4-400m"
+
+[weights]
+T0 = 6.0
+T1 = 3.0
+T2 = 2.0
+T3 = 2.0
+U = 4.0
+F2 = 2.0
+F1 = 1.0
