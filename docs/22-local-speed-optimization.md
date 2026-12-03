@@ -62,3 +62,39 @@
 - 本地 1B 从“能训”提升到 **2.1× 速度**：3,197 tok/s（seq128）/ 2,865（seq512）
 - 每 9 小时约 **9,300 万 tokens**，1B × 3B 约一个月晚上
 - 正式 1B × 20B 仍需云上 8×A100
+
+## 七、落地到 train.py（2026-12-04）
+
+把优化接进 `train/train.py` 后，发现两个新问题：
+
+1. **fp32 权重**：train.py 默认 fp32 参数，1B 的权重+梯度+优化器状态约 12GB，
+   溢出到共享显存，速度掉到 84 tok/s。改成 bf16 权重后恢复。
+2. **梯度累积与 compile 冲突**：`grad_accum > 1` 时 compile 后每步从 0.3s 掉到
+   13s（约 1/10）。原因未完全定位（怀疑 checkpoint 重算与多图交互），实测数据：
+
+| 配置 | tok/s |
+|---|---|
+| compile + bs4 + accum1 | 2,731 |
+| compile + bs4 + accum2 | **300** |
+| compile 关 + bs4 + accum2 | 2,349 |
+| **compile + bs8 + accum1** | **2,944** |
+| compile + bs16 + accum1 | 1,708（溢出） |
+
+结论：**用 batch 放大代替梯度累积**，bs8/accum1 是最优点（每步 4,096 tokens）。
+
+最终配置 `configs/v4_1b_local.toml`：
+
+- d1536 / L32 / H16 / KV4 / FFN4096 / seq512 / vocab32768
+- batch 8，accum 1（4,096 tokens/步）
+- Lion（lr 1e-4，betas 0.9/0.99）
+- compile + fused RMSNorm + 逐层 checkpoint
+- bf16 权重
+- 实测约 **2,944 tok/s**，峰值显存约 5.7GB
+
+夜间（22:00–07:00，9h）约 **9,540 万 tokens/晚**；1B × 3B 约 32 晚。
+
+## 八、夜间调度
+
+`scripts/run_nightly.ps1`：计算到 07:00 的剩余分钟数，调用
+`train.py --resume --max-minutes N`，每 1,000 步保存 `last.pt`，中断后下次自动续训。
+用任务计划程序设为每天 22:00 运行即可。

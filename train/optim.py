@@ -84,3 +84,27 @@ class Hybrid:
     def set_lr(self, scale: float):
         for g in self.muon.param_groups:
             g["lr"] = g.get("_base_lr", g["lr"]) * scale
+
+
+class Lion(torch.optim.Optimizer):
+    """Lion: sign-based update with a single momentum buffer."""
+
+    def __init__(self, params, lr=1e-4, betas=(0.9, 0.99), weight_decay=0.0):
+        super().__init__(params, dict(lr=lr, betas=betas, weight_decay=weight_decay))
+
+    @torch.no_grad()
+    def step(self):
+        for g in self.param_groups:
+            lr, (b1, b2), wd = g["lr"], g["betas"], g["weight_decay"]
+            for p in g["params"]:
+                if p.grad is None:
+                    continue
+                st = self.state[p]
+                if "m" not in st:
+                    st["m"] = torch.zeros_like(p)
+                m = st["m"]
+                upd = m.mul(b1).add_(p.grad, alpha=1 - b1).sign_()
+                if wd:
+                    p.mul_(1 - lr * wd)
+                p.add_(upd, alpha=-lr)
+                m.mul_(b2).add_(p.grad, alpha=1 - b2)

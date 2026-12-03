@@ -123,6 +123,11 @@ def main() -> None:
     cfg.setdefault("grad_clip", 1.0)
     cfg.setdefault("seed", 1337)
     cfg.setdefault("num_workers", 0)
+    cfg.setdefault("optimizer", "adamw")
+    cfg.setdefault("compile", False)
+    cfg.setdefault("fused_rms", False)
+    cfg.setdefault("grad_checkpoint", False)
+    cfg.setdefault("weights_dtype", "bf16")
     if args.smoke:
         cfg["max_steps"] = 50
         cfg["eval_interval"] = 25
@@ -140,16 +145,39 @@ def main() -> None:
     log_f = open(run_log, "a", encoding="utf-8")
 
     ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len)
+    if cfg["fused_rms"]:
+        import model.layers as _L
+        def _rms_forward(self, x):
+            import torch.nn.functional as _F
+            return _F.rms_norm(x, (self.weight.shape[0],), self.weight, self.eps)
+        _L.RMSNorm.forward = _rms_forward
     model = build_model(mcfg).to(device)
+    if cfg["weights_dtype"] == "bf16" and cfg["optimizer"] == "lion":
+        model = model.to(torch.bfloat16)
+        print("weights=bfloat16")
+    if cfg["grad_checkpoint"]:
+        import types
+        from torch.utils.checkpoint import checkpoint as _ckpt
+        def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False):
+            for blk in self.blocks:
+                x = _ckpt(lambda h, blk=blk: blk(h, cos, sin, use_cache=False)[0],
+                          x, use_reentrant=False, preserve_rng_state=False)
+            return x, []
+        model._run_blocks = types.MethodType(_run_blocks, model)
     swan = Swan("zh-common-sense", cfg.get("run_name", "v2"), {"model": mcfg.__dict__})
     n_all = count_params(model)
     n_nonemb = count_params(model, non_embedding=True)
     print(f"model={mcfg.arch} params={n_all/1e6:.2f}M (non-embedding {n_nonemb/1e6:.2f}M)")
 
-    opt = torch.optim.AdamW(
-        model.parameters(), lr=cfg["lr"], betas=(cfg["beta1"], cfg["beta2"]),
-        weight_decay=cfg["weight_decay"], fused=True,
-    )
+    if cfg["optimizer"] == "lion":
+        from optim import Lion
+        opt = Lion(model.parameters(), lr=cfg["lr"], betas=(cfg["beta1"], cfg["beta2"]),
+                   weight_decay=cfg["weight_decay"])
+    else:
+        opt = torch.optim.AdamW(
+            model.parameters(), lr=cfg["lr"], betas=(cfg["beta1"], cfg["beta2"]),
+            weight_decay=cfg["weight_decay"], fused=True,
+        )
     start_step = 0
     ckpt_path = os.path.join(cfg["out_dir"], "last.pt")
     if args.resume and os.path.exists(ckpt_path):
@@ -161,6 +189,19 @@ def main() -> None:
 
     tokens_per_step = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
     print(f"tokens/step={tokens_per_step:,} max_steps={cfg['max_steps']}")
+    train_model = model
+    if cfg["compile"]:
+        try:
+            import triton.windows_utils as _wu
+            _orig_norm = _wu.normalize_path
+            _wu.normalize_path = lambda p: os.path.abspath(str(p)).replace("/", "\\")
+            for _n, _m in list(sys.modules.items()):
+                if _m is not None and getattr(_m, "normalize_path", None) is _orig_norm:
+                    setattr(_m, "normalize_path", _wu.normalize_path)
+        except Exception:
+            pass
+        train_model = torch.compile(model)
+        print("torch.compile enabled")
     model.train()
     t0 = time.time()
     t_log = t0
@@ -177,7 +218,7 @@ def main() -> None:
         for _ in range(cfg["grad_accum"]):
             x, y = ds.get_batch(cfg["batch_size"], "train", device)
             with torch.autocast("cuda", dtype=torch.bfloat16):
-                _, loss, _ = model(x, y)
+                _, loss, _ = train_model(x, y)
                 if mcfg.arch == "moe" and model.aux_loss is not None:
                     loss = loss + model.aux_loss
             (loss / cfg["grad_accum"]).backward()
