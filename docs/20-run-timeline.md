@@ -85,3 +85,15 @@ HF 备份：
 - 清洗数据：`hellorobot/zh-common-sense-corpus-clean`（239 part）
 - tokenizer + meta：`hellorobot/zh-common-sense-logs`
 - 过滤模型：`hellorobot/zh-common-sense-logs`（ngram）、`zh-common-sense-filter-reranker`（reranker）
+
+## bins 上传 HF（2026-12-03 17:06）
+
+tokenized bins 已分片上传，避免只存在实例磁盘：
+
+- 仓库：`hellorobot/zh-common-sense-corpus-v4-tokens`
+- 分片：`train_00`–`train_26`（每片 2GiB，最后一片较小，共 27 片）
+- 另有：`val.bin`（0.56GB）、`meta.json`、`tokenizer_v4.json`、`README.md`
+- 总量：56.93GB，上传平均 42.3MB/s，约 22 分钟
+- 使用方式：按文件名顺序 `cat train_* > train.bin`
+
+注：分片命名没有 `.bin` 后缀（`split` 默认行为），拼接时用 `cat train_*`。
