@@ -1,4 +1,9 @@
-"""Token dataset: memory-mapped uint16 stream with random crops."""
+"""Token dataset: memmapped uint16 stream with a sequential block buffer.
+
+The corpus (56GB) is larger than RAM, so random crops across the whole file
+thrash the page cache. Instead we read 128MB blocks sequentially into memory and
+sample random crops inside the block.
+"""
 from __future__ import annotations
 
 import numpy as np
@@ -6,26 +11,47 @@ import torch
 
 
 class TokenDataset:
-    def __init__(self, root: str, seq_len: int):
+    def __init__(self, root: str, seq_len: int, block_tokens: int = 64_000_000):
         self.seq_len = seq_len
-        self.train = np.memmap(f"{root}/train.bin", dtype=np.uint16, mode="r")
+        self.path = f"{root}/train.bin"
+        self.train = np.memmap(self.path, dtype=np.uint16, mode="r")
         self.val = np.memmap(f"{root}/val.bin", dtype=np.uint16, mode="r")
+        self.block = block_tokens
+        self.buf = None
+        self.buf_off = 0
+        self.pos = int(np.random.randint(0, max(len(self.train) - self.block, 1)))
+
+    def _refill(self) -> None:
+        n = min(self.block, len(self.train) - self.pos)
+        if n < self.seq_len + 2:
+            self.pos = 0
+            n = min(self.block, len(self.train))
+        self.buf = np.fromfile(self.path, dtype=np.uint16, count=n, offset=self.pos * 2)
+        self.buf_off = 0
+        self.pos = (self.pos + n) % max(len(self.train) - self.block, 1)
 
     def get_batch(self, batch_size: int, split: str = "train", device: str = "cuda"):
         data = self.train if split == "train" else self.val
-        max_start = len(data) - self.seq_len - 1
+        need = batch_size * self.seq_len + 1
+        if split == "train":
+            if self.buf is None or self.buf_off + need > len(self.buf):
+                self._refill()
+            src = self.buf
+        else:
+            src = data
+        max_start = len(src) - self.seq_len - 1
         if max_start <= 0:
-            raise ValueError(f"{split} split too small: {len(data)} tokens")
+            raise ValueError(f"{split} split too small: {len(src)} tokens")
         ix = np.random.randint(0, max_start, size=batch_size, dtype=np.int64)
-        x = np.stack([data[i : i + self.seq_len] for i in ix])
-        y = np.stack([data[i + 1 : i + 1 + self.seq_len] for i in ix])
+        x = np.stack([src[i : i + self.seq_len] for i in ix])
+        y = np.stack([src[i + 1 : i + 1 + self.seq_len] for i in ix])
+        if split == "train":
+            self.buf_off += need
         x = torch.from_numpy(x.astype(np.int64))
         y = torch.from_numpy(y.astype(np.int64))
-        x, y = x.to(device), y.to(device)
-        return x, y
+        return x.to(device), y.to(device)
 
     def val_loss_batches(self, batch_size: int, n_batches: int):
-        """Deterministic, evenly spaced validation crops."""
         data = self.val
         max_start = len(data) - self.seq_len - 1
         step = max(1, max_start // max(n_batches, 1))
