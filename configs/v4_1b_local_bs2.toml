@@ -1,0 +1,39 @@
+[model]
+arch = "dense"
+vocab_size = 32768
+d_model = 1536
+n_layers = 32
+n_heads = 16
+n_kv_heads = 4
+ffn_hidden = 4096
+max_seq_len = 512
+tie_embeddings = true
+rope_theta = 10000.0
+
+[train]
+data_dir = "data/processed/v4"
+out_dir = "checkpoints/v4_1b_local"
+batch_size = 2
+grad_accum = 1
+lr = 0.00005
+min_lr = 0.000005
+warmup_steps = 500
+max_steps = 292000
+weight_decay = 0.01
+beta1 = 0.9
+beta2 = 0.99
+grad_clip = 0.5
+eval_interval = 500
+eval_batches = 8
+log_interval = 20
+save_interval = 1000
+seed = 2030
+run_name = "v4-1b-local"
+optimizer = "lion"
+compile = true
+fused_rms = true
+grad_checkpoint = true
+weights_dtype = "bf16"
+param_norm_interval = 100
+skip_grad_norm = 500
+peak_tflops = 60.0
