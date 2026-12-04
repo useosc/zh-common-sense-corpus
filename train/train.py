@@ -138,6 +138,8 @@ def main() -> None:
     cfg.setdefault("grad_checkpoint", False)
     cfg.setdefault("weights_dtype", "bf16")
     cfg.setdefault("peak_tflops", 60.0)
+    cfg.setdefault("param_norm_interval", 100)
+    cfg.setdefault("compile_mode", "")
     if args.smoke:
         cfg["max_steps"] = 50
         cfg["eval_interval"] = 25
@@ -220,13 +222,14 @@ def main() -> None:
                     setattr(_m, "normalize_path", _wu.normalize_path)
         except Exception:
             pass
-        train_model = torch.compile(model)
+        train_model = torch.compile(model, mode=cfg["compile_mode"] or None)
         print("torch.compile enabled")
     model.train()
     t0 = time.time()
     t_log = t0
     loss_acc = 0.0
     best_val = float("inf")
+    prev_pn = 0.0
 
     for step in range(start_step, cfg["max_steps"]):
         lr = get_lr(step, cfg)
@@ -257,11 +260,14 @@ def main() -> None:
             tok_s = tokens_per_step * cfg["log_interval"] / max(now - t_log, 1e-6)
             step_ms = (now - t_log) / cfg["log_interval"] * 1000
             t_log = now
-            try:
-                pn = float(torch.nn.utils.get_total_norm(
-                    [p.detach() for p in model.parameters()], norm_type=2))
-            except Exception:
-                pn = 0.0
+            pn = prev_pn
+            if (step + 1) % cfg["param_norm_interval"] == 0 or prev_pn == 0.0:
+                try:
+                    pn = float(torch.nn.utils.get_total_norm(
+                        [p.detach() for p in model.parameters()], norm_type=2))
+                except Exception:
+                    pn = prev_pn
+                prev_pn = pn
             flops = 6.0 * n_all * tokens_per_step
             step_time_s = tokens_per_step / max(tok_s, 1e-6)
             mfu = flops / step_time_s / (cfg["peak_tflops"] * 1e12)
