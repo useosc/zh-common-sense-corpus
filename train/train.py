@@ -209,6 +209,9 @@ def main() -> None:
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["optimizer"])
         start_step = ck["step"]
+        del ck
+        if device == "cuda":
+            torch.cuda.empty_cache()
         print(f"resumed from step {start_step}")
 
     tokens_per_step = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
