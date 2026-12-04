@@ -71,7 +71,7 @@ class BaseLM(nn.Module):
         self.apply(lambda m: init_weights(m, n_layers=self.cfg.n_layers))
 
     # --------------------------------------------------------------- forward
-    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False):
+    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False, attn_mask=None):
         raise NotImplementedError
 
     def forward(
@@ -81,6 +81,7 @@ class BaseLM(nn.Module):
         past_kvs: list | None = None,
         use_cache: bool = False,
         pos: torch.Tensor | None = None,
+        attn_mask: torch.Tensor | None = None,
     ):
         x = self.embed_tokens(idx)
         B, T = idx.shape
@@ -89,9 +90,15 @@ class BaseLM(nn.Module):
             offset = past_kvs[0][0].shape[2]
         if pos is None:
             pos = torch.arange(offset, offset + T, device=idx.device)
-        cos = self.rope_cos.index_select(0, pos).unsqueeze(0).unsqueeze(0)
-        sin = self.rope_sin.index_select(0, pos).unsqueeze(0).unsqueeze(0)
-        x, new_kvs = self._run_blocks(x, cos, sin, past_kvs=past_kvs, use_cache=use_cache)
+        if pos.dim() == 1:
+            cos = self.rope_cos.index_select(0, pos).unsqueeze(0).unsqueeze(0)
+            sin = self.rope_sin.index_select(0, pos).unsqueeze(0).unsqueeze(0)
+        else:
+            Bp, Tp = pos.shape
+            cos = self.rope_cos.index_select(0, pos.reshape(-1)).reshape(Bp, 1, Tp, -1)
+            sin = self.rope_sin.index_select(0, pos.reshape(-1)).reshape(Bp, 1, Tp, -1)
+        x, new_kvs = self._run_blocks(x, cos, sin, past_kvs=past_kvs, use_cache=use_cache,
+                                      attn_mask=attn_mask)
         x = self.norm(x)
         logits = self.lm_head(x)
         loss = None

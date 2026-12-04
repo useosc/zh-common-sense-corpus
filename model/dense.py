@@ -19,9 +19,10 @@ class DenseLM(BaseLM):
             ]
         )
 
-    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False):
+    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False, attn_mask=None):
         kvs = []
         for i, blk in enumerate(self.blocks):
-            x, kv = blk(x, cos, sin, past_kv=past_kvs[i] if past_kvs is not None else None, use_cache=use_cache)
+            x, kv = blk(x, cos, sin, past_kv=past_kvs[i] if past_kvs is not None else None,
+                        use_cache=use_cache, attn_mask=attn_mask)
             kvs.append(kv)
         return x, kvs

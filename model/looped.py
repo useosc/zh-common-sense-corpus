@@ -25,8 +25,8 @@ class LoopedLM(BaseLM):
             ]
         )
 
-    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False):
+    def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False, attn_mask=None):
         for _ in range(self.cfg.n_loops):
             for blk in self.blocks:
-                x, _ = blk(x, cos, sin)
+                x, _ = blk(x, cos, sin, attn_mask=attn_mask)
         return x, [None] * self.cfg.n_unique_layers

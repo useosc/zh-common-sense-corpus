@@ -77,6 +77,7 @@ class CausalSelfAttention(nn.Module):
         sin: torch.Tensor,
         past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
         use_cache: bool = False,
+        attn_mask: torch.Tensor | None = None,
     ):
         B, T, _ = x.shape
         q = self.q_proj(x).view(B, T, self.n_heads, self.head_dim).transpose(1, 2)
@@ -98,7 +99,10 @@ class CausalSelfAttention(nn.Module):
         # is_causal only valid when query length == key length (prefill); for
         # single-token decoding with a cache the full attention is correct.
         is_causal = T > 1 and past_kv is None
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=is_causal)
+        if attn_mask is not None:
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask, is_causal=False)
+        else:
+            y = F.scaled_dot_product_attention(q, k, v, is_causal=is_causal)
         y = y.transpose(1, 2).contiguous().view(B, T, self.n_heads * self.head_dim)
         return self.o_proj(y), new_kv
 
@@ -126,8 +130,9 @@ class TransformerBlock(nn.Module):
         self.ffn_norm = RMSNorm(d_model)
         self.ffn = ffn
 
-    def forward(self, x, cos, sin, past_kv=None, use_cache=False):
-        a, kv = self.attn(self.attn_norm(x), cos, sin, past_kv=past_kv, use_cache=use_cache)
+    def forward(self, x, cos, sin, past_kv=None, use_cache=False, attn_mask=None):
+        a, kv = self.attn(self.attn_norm(x), cos, sin, past_kv=past_kv, use_cache=use_cache,
+                          attn_mask=attn_mask)
         x = x + a
         x = x + self.ffn(self.ffn_norm(x))
         return x, kv

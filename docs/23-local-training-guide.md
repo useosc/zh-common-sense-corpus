@@ -75,3 +75,26 @@ Get-Content checkpoints\v4_1b_local\metrics.jsonl -Tail 20
 
 - 已拼 `train.bin`：7 个分片，约 **281.8 亿 tokens（完整版已下载并拼好）**
 - 完整 bins 仍在下载，下完替换 `train.bin` 后 `--resume` 继续即可
+
+
+## 9. SFT 打包（2026-12-04 更新）
+
+`train_sft.py` 已从「右侧 padding」改为「序列打包」：
+
+- 多条对话样本首尾拼进固定长度 `max_len`，样本之间插 `<|endoftext|>` 作为分隔
+- 每条样本的 **RoPE 位置从 0 重新计数**（`pos` 按段生成）
+- attention 使用**块对角 mask**，样本之间互相不可见（避免交叉污染）
+- 没有 padding（末尾不足部分用 eos 填充并被 mask 掉）
+- assistant-only loss 不变
+
+验证（`tests/test_packing.py`）：把样本 A、B 打进同一条序列后，A/B 位置的 logits 与
+单独前向的差异 < 3e-7；去掉 mask 后 B 会被 A 污染（差异 5e-2）。
+
+对预训练**无影响**：
+
+- 预训练走的是 `attn_mask=None` 的旧路径，行为完全一致
+- 正在运行的预训练进程使用已加载的代码，不受磁盘改动影响
+- 模型结构、参数量、checkpoint 格式都没变
+
+改动文件：`model/base.py`、`model/layers.py`、`model/dense.py`、`model/moe.py`、
+`model/looped.py`（新增可选 `attn_mask`/二维 `pos`）、`sft/train_sft.py`（打包 collate）。

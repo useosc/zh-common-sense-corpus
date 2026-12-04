@@ -51,24 +51,66 @@ def load_rows(pattern):
 
 
 def collate(rows, tok, max_len, pad_id=0):
-    xs, ys = [], []
+    """Pack several chat samples into fixed-length rows with block-diagonal attention.
+
+    Returns x, y, attn_mask [B,1,L,L] (True = attend) and pos [B,L] (reset per sample).
+    """
+    samples = []
     for r in rows:
         msgs = json.loads(r)
         ids, labs = build_example(tok, msgs, max_len)
         if len(ids) < 9:
             continue
         # next-token shift: logits at t predict token t+1
-        xs.append(ids[:-1])
-        ys.append(labs[1:])
-    if not xs:
+        samples.append((ids[:-1], labs[1:]))
+    if not samples:
         return None
-    L = max(len(x) for x in xs)
-    x = np.full((len(xs), L), pad_id, dtype=np.int64)
-    y = np.full((len(xs), L), -1, dtype=np.int64)
-    for i, (a, b) in enumerate(zip(xs, ys)):
-        x[i, : len(a)] = a
-        y[i, : len(b)] = b
-    return torch.from_numpy(x), torch.from_numpy(y)
+
+    xs, ys, segs, poss = [], [], [], []
+    cur_ids, cur_lab, cur_seg, cur_pos = [], [], [], []
+    seg_id = 0
+
+    def flush():
+        nonlocal cur_ids, cur_lab, cur_seg, cur_pos, seg_id
+        if not cur_ids:
+            return
+        n = len(cur_ids)
+        pad = max_len - n
+        xs.append(cur_ids + [pad_id] * pad)
+        ys.append(cur_lab + [-1] * pad)
+        segs.append(cur_seg + [-2] * pad)
+        poss.append(cur_pos + [0] * pad)
+        cur_ids, cur_lab, cur_seg, cur_pos = [], [], [], []
+        seg_id = 0
+
+    for ids, labs in samples:
+        if len(ids) > max_len:
+            ids, labs = ids[-max_len:], labs[-max_len:]
+        if cur_ids and len(cur_ids) + len(ids) + 1 > max_len:
+            flush()
+        if cur_ids:  # document separator between packed samples
+            cur_ids.append(pad_id)
+            cur_lab.append(-1)
+            cur_seg.append(-1)
+            cur_pos.append(0)
+        seg_id += 1
+        cur_ids.extend(ids)
+        cur_lab.extend(labs)
+        cur_seg.extend([seg_id] * len(ids))
+        cur_pos.extend(range(len(ids)))
+    flush()
+
+    B, L = len(xs), max_len
+    x = torch.tensor(xs, dtype=torch.long)
+    y = torch.tensor(ys, dtype=torch.long)
+    seg = torch.tensor(segs, dtype=torch.long)
+    pos = torch.tensor(poss, dtype=torch.long)
+    same = seg.unsqueeze(2) == seg.unsqueeze(1)          # [B,L,L]
+    causal = torch.arange(L).unsqueeze(1) >= torch.arange(L).unsqueeze(0)  # [i,j]: j <= i
+    valid = seg >= 0
+    mask = same & causal.unsqueeze(0) & valid.unsqueeze(2) & valid.unsqueeze(1)
+    additive = torch.where(mask, 0.0, float("-inf")).unsqueeze(1)
+    return x, y, additive, pos
 
 
 def main():
@@ -146,8 +188,9 @@ def main():
                 if c is None:
                     continue
                 x, y = c[0].to(device), c[1].to(device)
+                mask, pos = c[2].to(device), c[3].to(device)
                 with torch.autocast("cuda", dtype=torch.bfloat16):
-                    _, loss, _ = model(x, y)
+                    _, loss, _ = model(x, y, attn_mask=mask, pos=pos)
                 (loss / (len(batch) / args.bs)).backward()
                 total += loss.item() / (len(batch) / args.bs)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -171,8 +214,9 @@ def main():
                         if c is None:
                             continue
                         x, y = c[0].to(device), c[1].to(device)
+                        mask, pos = c[2].to(device), c[3].to(device)
                         with torch.autocast("cuda", dtype=torch.bfloat16):
-                            _, loss, _ = model(x, y)
+                            _, loss, _ = model(x, y, attn_mask=mask, pos=pos)
                         losses.append(loss.item())
                 model.train()
                 v = sum(losses) / max(len(losses), 1)
