@@ -135,3 +135,29 @@ bash scripts/remote_upload_clean.sh
 - 4 亿篇：需要分片 + 按 band 键 shuffle（datatrope 方案），单机不可行
 
 待办：写 `data/scripts/dedup_parts.py`，在下一批数据前接入。
+
+## 12. 代码提交规范（强制）
+
+**每次改代码/配置/文档，必须立刻提交并推送到 GitHub，不留在工作区。**
+
+```powershell
+cd D:\deepseek\zh-common-sense-corpus
+git add -A
+git -c user.name=useosc -c user.email=992383472@qq.com commit -m "<type>: <一句话说明>"
+git push origin main
+```
+
+约定：
+
+| 项 | 规则 |
+|---|---|
+| 提交时机 | 每个可工作的改动完成后立即提交；大改可分多次 |
+| type | `train` / `data` / `demo` / `docs` / `study` / `fix` / `chore` |
+| 说明 | 写清“做了什么 + 关键数字”，例如 `train: block buffer, 2620 tok/s` |
+| 推送 | 每次都 push 到 `origin main`，不在本地堆积 |
+| 兜底 | Windows 计划任务 `zh-corpus-autocommit` 每 30 分钟自动 commit+push |
+| 不提交 | `.env`、`logs/`、`checkpoints/`、`data/processed/`、大文件（已在 .gitignore） |
+
+自动提交脚本：`scripts/autocommit.ps1`；日志 `logs/autocommit.log`。
+
+训练/服务运行中也可以提交（不影响进程），只是不要提交正在写入的大文件。
