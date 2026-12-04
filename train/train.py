@@ -109,6 +109,15 @@ def main() -> None:
 
     with open(args.config, "rb") as f:
         full = tomllib.load(f)
+    # load .env (API keys) without overriding existing environment
+    try:
+        for _line in open(".env", encoding="utf-8"):
+            _line = _line.strip()
+            if "=" in _line and not _line.startswith("#"):
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
+    except FileNotFoundError:
+        pass
     mcfg = ModelConfig.from_dict(full["model"])
     cfg = full["train"]
     cfg["_config_path"] = args.config
@@ -128,6 +137,7 @@ def main() -> None:
     cfg.setdefault("fused_rms", False)
     cfg.setdefault("grad_checkpoint", False)
     cfg.setdefault("weights_dtype", "bf16")
+    cfg.setdefault("peak_tflops", 60.0)
     if args.smoke:
         cfg["max_steps"] = 50
         cfg["eval_interval"] = 25
@@ -145,6 +155,11 @@ def main() -> None:
     log_f = open(run_log, "a", encoding="utf-8")
 
     ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len)
+    try:
+        _dm = json.load(open(os.path.join(cfg["data_dir"], "meta.json"), encoding="utf-8"))
+        total_tokens = int(_dm.get("tokens_train", 0))
+    except Exception:
+        total_tokens = 0
     if cfg["fused_rms"]:
         import model.layers as _L
         def _rms_forward(self, x):
@@ -168,6 +183,11 @@ def main() -> None:
     n_all = count_params(model)
     n_nonemb = count_params(model, non_embedding=True)
     print(f"model={mcfg.arch} params={n_all/1e6:.2f}M (non-embedding {n_nonemb/1e6:.2f}M)")
+    try:
+        swan.log({"model/params_b": n_all / 1e9, "model/params_nonemb_b": n_nonemb / 1e9,
+                  "data/seq_len": mcfg.max_seq_len, "model/layers": mcfg.n_layers}, step=0)
+    except Exception:
+        pass
 
     if cfg["optimizer"] == "lion":
         from optim import Lion
@@ -224,26 +244,58 @@ def main() -> None:
             (loss / cfg["grad_accum"]).backward()
             total_loss += loss.item() / cfg["grad_accum"]
 
+        gn = None
         if cfg["grad_clip"] > 0:
-            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"])
+            gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"]))
+        else:
+            gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1e9))
         opt.step()
 
         loss_acc += total_loss
         if (step + 1) % cfg["log_interval"] == 0:
             now = time.time()
             tok_s = tokens_per_step * cfg["log_interval"] / max(now - t_log, 1e-6)
+            step_ms = (now - t_log) / cfg["log_interval"] * 1000
             t_log = now
+            try:
+                pn = float(torch.nn.utils.get_total_norm(
+                    [p.detach() for p in model.parameters()], norm_type=2))
+            except Exception:
+                pn = 0.0
+            flops = 6.0 * n_all * tokens_per_step
+            step_time_s = tokens_per_step / max(tok_s, 1e-6)
+            mfu = flops / step_time_s / (cfg["peak_tflops"] * 1e12)
             rec = {
                 "step": step + 1,
                 "loss": round(loss_acc / cfg["log_interval"], 4),
                 "lr": round(lr, 6),
+                "grad_norm": round(gn, 4),
+                "param_norm": round(pn, 4),
                 "tok_per_s": round(tok_s),
+                "step_ms": round(step_ms, 1),
+                "tokens_seen": (step + 1) * tokens_per_step,
+                "epoch": round((step + 1) * tokens_per_step / total_tokens, 4) if total_tokens else 0,
+                "mfu": round(mfu, 4),
+                "gpu_alloc_gb": round(torch.cuda.memory_allocated() / 1e9, 2) if device == "cuda" else 0,
+                "gpu_reserved_gb": round(torch.cuda.memory_reserved() / 1e9, 2) if device == "cuda" else 0,
                 "elapsed_min": round((now - t0) / 60, 2),
             }
             print(json.dumps(rec), flush=True)
             log_f.write(json.dumps(rec) + "\n")
             log_f.flush()
-            swan.log({"train/loss": rec["loss"], "train/lr": rec["lr"], "train/tok_per_s": rec["tok_per_s"]}, step=step + 1)
+            swan.log({
+                "train/loss": rec["loss"],
+                "train/lr": rec["lr"],
+                "train/grad_norm": rec["grad_norm"],
+                "train/param_norm": rec["param_norm"],
+                "train/tok_per_s": rec["tok_per_s"],
+                "train/step_ms": rec["step_ms"],
+                "train/tokens_seen": rec["tokens_seen"],
+                "train/epoch": rec["epoch"],
+                "train/mfu": rec["mfu"],
+                "sys/gpu_alloc_gb": rec["gpu_alloc_gb"],
+                "sys/gpu_reserved_gb": rec["gpu_reserved_gb"],
+            }, step=step + 1)
             loss_acc = 0.0
 
         if (step + 1) % cfg["eval_interval"] == 0 or (step + 1) == cfg["max_steps"]:
@@ -252,7 +304,8 @@ def main() -> None:
             print("EVAL", json.dumps(rec), flush=True)
             log_f.write(json.dumps({**rec, "eval": True}) + "\n")
             log_f.flush()
-            swan.log({"val/loss": val, "val/ppl": math.exp(val)}, step=step + 1)
+            swan.log({"val/loss": val, "val/ppl": math.exp(val), "val/best_loss": best_val},
+                     step=step + 1)
             if val < best_val:
                 best_val = val
                 save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg)
