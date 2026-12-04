@@ -175,9 +175,10 @@ def main() -> None:
     if cfg["grad_checkpoint"]:
         import types
         from torch.utils.checkpoint import checkpoint as _ckpt
-        def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False):
+        def _run_blocks(self, x, cos, sin, past_kvs=None, use_cache=False, attn_mask=None):
             for blk in self.blocks:
-                x = _ckpt(lambda h, blk=blk: blk(h, cos, sin, use_cache=False)[0],
+                x = _ckpt(lambda h, blk=blk: blk(h, cos, sin, use_cache=False,
+                                                 attn_mask=attn_mask)[0],
                           x, use_reentrant=False, preserve_rng_state=False)
             return x, []
         model._run_blocks = types.MethodType(_run_blocks, model)
@@ -231,6 +232,7 @@ def main() -> None:
     loss_acc = 0.0
     best_val = float("inf")
     prev_pn = 0.0
+    skipped = 0
 
     for step in range(start_step, cfg["max_steps"]):
         lr = get_lr(step, cfg)
@@ -253,7 +255,13 @@ def main() -> None:
             gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"]))
         else:
             gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1e9))
-        opt.step()
+        skip_thr = float(cfg.get("skip_grad_norm", 0) or 0)
+        skipped_now = skip_thr > 0 and gn > skip_thr
+        if skipped_now:
+            skipped += 1
+            opt.zero_grad(set_to_none=True)
+        else:
+            opt.step()
 
         loss_acc += total_loss
         if (step + 1) % cfg["log_interval"] == 0:
@@ -283,6 +291,7 @@ def main() -> None:
                 "tokens_seen": (step + 1) * tokens_per_step,
                 "epoch": round((step + 1) * tokens_per_step / total_tokens, 4) if total_tokens else 0,
                 "mfu": round(mfu, 4),
+                "skipped": skipped,
                 "gpu_alloc_gb": round(torch.cuda.memory_allocated() / 1e9, 2) if device == "cuda" else 0,
                 "gpu_reserved_gb": round(torch.cuda.memory_reserved() / 1e9, 2) if device == "cuda" else 0,
                 "elapsed_min": round((now - t0) / 60, 2),
@@ -300,6 +309,7 @@ def main() -> None:
                 "train/tokens_seen": rec["tokens_seen"],
                 "train/epoch": rec["epoch"],
                 "train/mfu": rec["mfu"],
+                "train/skipped": rec["skipped"],
                 "sys/gpu_alloc_gb": rec["gpu_alloc_gb"],
                 "sys/gpu_reserved_gb": rec["gpu_reserved_gb"],
             }, step=step + 1)
