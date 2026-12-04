@@ -149,3 +149,29 @@ foreach 版 Lion 实测反而更慢（1469ms，sign 需要额外分配），保�
 ## 每晚上限（更新）
 
 2,299 tok/s × 32,400s ≈ **7,450 万 tokens/晚**；1B × 3B 约 **40 晚**。
+
+## 十一、磁盘抖动与最终速度（2026-12-04）
+
+probe 只有 1,560 tok/s 的原因不是算力，是 **56GB bins 超出 42GB 内存**：
+`np.memmap` 随机取 batch 时把 SSD 打到 100% 忙、GPU 只有 23W。
+
+修复：`train/data.py` 改为**块缓冲**——顺序读 128MB 到内存，在块内随机采样：
+
+- 读盘从随机 32KB 变成顺序大块，磁盘占用降到 ~5%
+- GPU 功耗回到 76W，MFU 从 6% 升到 **22%**
+- 稳态 **2,610–2,625 tok/s**
+
+| 阶段 | tok/s | MFU |
+|---|---|---|
+| 修复前（随机 memmap） | 1,560 | 6% |
+| 默认 compile + 块缓冲 | 2,620 | 22% |
+| max-autotune（编译易 OOM，暂不用） | 2,299 | 19% |
+
+每晚上限（9h）：**约 8,500 万 tokens**；1B × 3B 约 **35 晚**。
+
+### 其他踩坑
+
+1. 重复启动训练进程 → 两个进程抢 GPU，速度掉到 700；启动前先确认只有 1 个
+2. `Set-Content -Encoding UTF8` 给 TOML 加了 BOM，`tomllib` 报 `Invalid statement`；
+   配置一律用 write 工具或 UTF-8 without BOM
+3. `np.random.randint` 的 high 超过 2^31 会报 `high is out of bounds for int32`，需 `dtype=np.int64`

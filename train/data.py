@@ -19,7 +19,7 @@ class TokenDataset:
         self.block = block_tokens
         self.buf = None
         self.buf_off = 0
-        self.pos = int(np.random.randint(0, max(len(self.train) - self.block, 1)))
+        self.pos = int(np.random.randint(0, max(len(self.train) - self.block, 1), dtype=np.int64))
 
     def _refill(self) -> None:
         n = min(self.block, len(self.train) - self.pos)
