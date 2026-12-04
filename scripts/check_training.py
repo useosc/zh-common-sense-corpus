@@ -57,6 +57,9 @@ def main():
         warnings.append(f"grad_norm spike {max(gn[-5:]):.1f}")
     if tok and sum(tok[-5:]) / 5 < 1500:
         warnings.append(f"throughput low {sum(tok[-5:])/5:.0f} tok/s")
+    vals = [r["val_loss"] for r in recs if r.get("eval") and "val_loss" in r]
+    if len(vals) >= 2 and vals[-1] > vals[-2] + 0.1:
+        warnings.append(f"val_loss rising {vals[-2]:.3f} -> {vals[-1]:.3f}")
 
     summary = {
         "ok": not warnings,
