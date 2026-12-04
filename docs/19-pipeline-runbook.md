@@ -162,23 +162,13 @@ git push origin main
 
 训练/服务运行中也可以提交（不影响进程），只是不要提交正在写入的大文件。
 
-## 13. 电源模式自动化
+## 13. 电源模式（已按用户要求移除）
 
-| 时间 | 模式 | 脚本 |
-|---|---|---|
-| 每天 22:00 | 高性能 | `scripts/power_perf.ps1` |
-| 每天 07:00 | 平衡（自适应） | `scripts/power_auto.ps1` |
+2026-12-04 曾加入 22:00 高性能 / 07:00 平衡的自动切换，用户随后要求取消：
 
-- 计划任务：`zh-power-perf`（22:00）、`zh-power-auto`（07:00），已注册
-- `scripts/run_nightly.ps1` 也会在开跑前切高性能、结束时切回平衡（try/finally）
-- 手动切换：
+- 计划任务 `zh-power-perf`、`zh-power-auto` 已删除
+- `scripts/power_perf.ps1`、`scripts/power_auto.ps1` 已删除
+- `run_nightly.ps1` 不再切换电源方案
+- 当前保持系统「平衡」方案，亮度保持最低（0）
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\power_perf.ps1
-powershell -ExecutionPolicy Bypass -File scripts\power_auto.ps1
-powercfg /getactivescheme
-```
-
-- 日志：`logs/power.log`
-- 注意：高性能方案主要影响 CPU 调度和最低频率；笔记本 GPU 仍受 65W 功耗墙限制，
-  不会因为切方案就突破。训练时保持插电。
+需要时可以手动 `powercfg /setactive SCHEME_MIN`，或按 Fn+Q 切联想厂商模式。
