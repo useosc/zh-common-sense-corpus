@@ -28,6 +28,7 @@ MODELS = {
     "mid": (os.path.join(ROOT, "checkpoints/mid_local/best.pt"), V3_TOK, "base"),
 }
 _cache = {}
+_fast = {}
 app = Flask(__name__)
 
 STYLE = """
@@ -76,9 +77,6 @@ NAV = """<nav><b>中文常识模型</b>
 
 def load(name: str):
     if name not in _cache:
-        _cache.clear()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
         path, tokp, kind = MODELS[name]
         if not os.path.exists(path):
             raise FileNotFoundError(f"{path} 不存在")
@@ -90,6 +88,13 @@ def load(name: str):
         m = m.to(dt)
         m.eval()
         _cache[name] = (m, Tokenizer.from_file(tokp), kind)
+        if DEV == "cuda":
+            try:
+                from fast_infer import FastLM
+                _fast[name] = FastLM(m)
+                print(f"fast path ready for {name}", flush=True)
+            except Exception as e:  # noqa: BLE001
+                print(f"fast path unavailable for {name}: {e}", flush=True)
     return _cache[name]
 
 
@@ -97,9 +102,12 @@ def warmup(name: str) -> None:
     try:
         m, tok, _ = load(name)
         ids = tok.encode("你好", add_special_tokens=False).ids
-        x = torch.tensor([ids], device=DEV)
-        with torch.no_grad():
-            m.generate(x, max_new_tokens=4, temperature=0.7, top_k=40)
+        fast = _fast.get(name)
+        if fast is not None:
+            list(fast.stream(ids, 20, 0.7, 40, None))
+        else:
+            with torch.no_grad():
+                m.generate(torch.tensor([ids], device=DEV), max_new_tokens=20, temperature=0.7, top_k=40)
         print(f"warmed up {name}", flush=True)
     except Exception as e:  # noqa: BLE001
         print(f"warmup skipped: {e}", flush=True)
@@ -323,11 +331,27 @@ def probe_page():
     return page(body)
 
 
+def _generate_ids(name: str, ids: list[int], n: int, temp: float, eos_id):
+    m, tok, _ = load(name)
+    fast = _fast.get(name)
+    if fast is not None:
+        return list(fast.stream(ids, n, temp, 40, eos_id))
+    with torch.no_grad():
+        y = m.generate(torch.tensor([ids], device=DEV), max_new_tokens=n,
+                       temperature=temp, top_k=40, eos_id=eos_id)
+    return y[0].tolist()[len(ids):]
+
+
 def _stream_response(name: str, prompt_ids, n: int, temp: float, eos_id, t0):
     m, tok, _ = load(name)
+    fast = _fast.get(name)
     buf_ids: list[int] = []
     prev = ""
-    for tid in stream_ids(m, prompt_ids, n, temp, eos_id):
+    gen = fast.stream(prompt_ids, n, temp, 40, eos_id) if fast is not None else \
+        stream_ids(m, prompt_ids, n, temp, eos_id)
+    pending = ""
+    pending_tokens = 0
+    for tid in gen:
         buf_ids.append(tid)
         full = tok.decode(buf_ids, skip_special_tokens=True)
         if full.endswith("\ufffd"):
@@ -335,7 +359,15 @@ def _stream_response(name: str, prompt_ids, n: int, temp: float, eos_id, t0):
         delta = full[len(prev):]
         prev = full
         if delta:
-            yield sse({"delta": delta})
+            pending += delta
+            pending_tokens += 1
+            # batch small deltas: Windows loopback has ~40ms delayed-ACK per packet
+            if pending_tokens >= 2:
+                yield sse({"delta": pending})
+                pending = ""
+                pending_tokens = 0
+    if pending:
+        yield sse({"delta": pending})
     dt = max(time.time() - t0, 1e-6)
     yield sse({"tok_s": len(buf_ids) / dt, "done": True})
 
@@ -377,12 +409,10 @@ def api_gen():
         m, tok, _ = load(name)
         ids = tok.encode(b.get("q", ""), add_special_tokens=False).ids
         t0 = time.time()
-        with torch.no_grad():
-            y = m.generate(torch.tensor([ids], device=DEV), max_new_tokens=int(b.get("n", 120)),
-                           temperature=float(b.get("temp", 0.7)), top_k=40,
-                           eos_id=tok.token_to_id("<|endoftext|>"))
-        text = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True)
-        return jsonify({"text": text, "tok_s": (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)})
+        out = _generate_ids(name, ids, int(b.get("n", 120)), float(b.get("temp", 0.7)),
+                            tok.token_to_id("<|endoftext|>"))
+        text = tok.decode(out, skip_special_tokens=True)
+        return jsonify({"text": text, "tok_s": len(out) / max(time.time() - t0, 1e-6)})
     except Exception as e:  # noqa: BLE001
         return jsonify({"text": "", "error": str(e), "tok_s": 0}), 500
 
@@ -397,20 +427,17 @@ def api_chat():
         m, tok, _ = load(name)
         ids = chat_ids(tok, msgs)
         t0 = time.time()
-        with torch.no_grad():
-            y = m.generate(torch.tensor([ids], device=DEV), max_new_tokens=int(b.get("n", 120)),
-                           temperature=float(b.get("temp", 0.7)), top_k=40,
-                           eos_id=tok.token_to_id("<|im_end|>"))
-        text = tok.decode(y[0].tolist()[len(ids):], skip_special_tokens=True).split("<|im_end|>")[0]
-        return jsonify({"text": text, "tok_s": (y.shape[1] - len(ids)) / max(time.time() - t0, 1e-6)})
+        out = _generate_ids(name, ids, int(b.get("n", 120)), float(b.get("temp", 0.7)),
+                            tok.token_to_id("<|im_end|>"))
+        text = tok.decode(out, skip_special_tokens=True).split("<|im_end|>")[0]
+        return jsonify({"text": text, "tok_s": len(out) / max(time.time() - t0, 1e-6)})
     except Exception as e:  # noqa: BLE001
         return jsonify({"text": "", "error": str(e), "tok_s": 0}), 500
 
 
 if __name__ == "__main__":
     print(f"device={DEV}; open http://127.0.0.1:7863")
-    for _name in ("sft", "v3", "mid"):
+    for _name in ("sft", "v3", "mid", "sft-id"):
         if os.path.exists(MODELS[_name][0]):
             warmup(_name)
-            break
     app.run(host="127.0.0.1", port=7863, threaded=True, debug=False)

@@ -42,3 +42,36 @@
 2. 并发请求：捕获 batch=2/4 的图，做小批量合并
 3. 投机解码（用 30M 小模型 draft）可再 1.5–2×
 4. 更激进的 kernel 融合（SDPA + GEMV）理论上能到 1ms/token，但需要 Triton 自定义 kernel
+
+## 已接入 demo（2026-12-04）
+
+- `demo/fast_infer.py`：`FastLM`，负责融合算子、静态 KV、CUDA Graph 捕获、逐 token 流式
+- `demo/app_v3.py`：
+  - `load()` 为每个模型单独缓存，切换不再重载/重捕获
+  - `/api/gen`、`/api/chat` 走 `_generate_ids` → `FastLM.stream`
+  - `/api/gen/stream`、`/api/chat/stream` 走 `FastLM.stream`，SSE 每 2 token 合并推送
+  - 启动时预热所有存在的模型（各 20 token），避免笔记本 GPU 空闲降频
+
+实测（已预热，prompt 短、生成 80 token）：
+
+| 模型 | 流式 tok/s |
+|---|---|
+| v3 基座 | 106 |
+| sft | 140 |
+| sft-id | 113 |
+
+非流式接口约 157–203 tok/s。相比原实现（约 10–74 tok/s）提升 **15–20×**。
+
+两个坑：
+
+1. 笔记本 GPU 空闲会降到 210MHz，**第一次请求**会慢 10–30 秒；必须预热
+2. 之前切换模型时 `_cache.clear()` 导致每次换模型都重载+重捕获图，第一次请求极慢；
+   改成按模型名缓存后消失
+
+## 使用
+
+```powershell
+python demo/app_v3.py   # http://127.0.0.1:7863
+```
+
+页面里的模型选择、`n`（生成 token 数）、`temp` 都照旧；流式输出会以 2 token 为粒度刷新。
