@@ -8,8 +8,9 @@ import json
 import os
 import time
 
-LOG = "logs/train_v4_1b.out"
+LOGS = ["logs/train_v4_1b.out", "logs/nightly.log"]
 OUT = "checkpoints/v4_1b_local/metrics.jsonl"
+LOG = max((p for p in LOGS if os.path.exists(p)), key=os.path.getmtime, default=LOGS[0])
 
 
 def read_records(path, tail=2000):
