@@ -98,3 +98,21 @@
 `scripts/run_nightly.ps1`：计算到 07:00 的剩余分钟数，调用
 `train.py --resume --max-minutes N`，每 1,000 步保存 `last.pt`，中断后下次自动续训。
 用任务计划程序设为每天 22:00 运行即可。
+
+
+## 九、实测修正（长时间训练）
+
+短时间 benchmark 会高估（GPU 时钟/热稳定），用 train.py 连续跑 10 步的真实速度：
+
+| 配置 | 稳态 tok/s |
+|---|---|
+| bs8 / seq512 | 约 1,600 |
+| **bs4 / seq512** | **约 1,830** |
+| seq256 bs16 | 约 1,700 |
+
+最终 config 采用 **bs4**：每步 2,048 tokens，夜间 9 小时约 **5,900 万 tokens**。
+
+1B × 3B tokens 约 **51 个晚上**；1B × 20B 约 380 晚。
+
+benchmark 与训练不一致的原因：压测每次只有 2–3 步、显存/时钟未进入稳态；实际训练以
+metrics.jsonl 里的 	ok_per_s 为准。

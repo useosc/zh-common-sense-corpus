@@ -73,5 +73,5 @@ Get-Content checkpoints\v4_1b_local\metrics.jsonl -Tail 20
 
 ## 8. 当前数据规模
 
-- 已拼 `train.bin`：7 个分片，约 **75 亿 tokens**（完整版 282 亿）
+- 已拼 `train.bin`：7 个分片，约 **281.8 亿 tokens（完整版已下载并拼好）**
 - 完整 bins 仍在下载，下完替换 `train.bin` 后 `--resume` 继续即可
