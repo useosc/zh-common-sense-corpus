@@ -161,3 +161,24 @@ git push origin main
 自动提交脚本：`scripts/autocommit.ps1`；日志 `logs/autocommit.log`。
 
 训练/服务运行中也可以提交（不影响进程），只是不要提交正在写入的大文件。
+
+## 13. 电源模式自动化
+
+| 时间 | 模式 | 脚本 |
+|---|---|---|
+| 每天 22:00 | 高性能 | `scripts/power_perf.ps1` |
+| 每天 07:00 | 平衡（自适应） | `scripts/power_auto.ps1` |
+
+- 计划任务：`zh-power-perf`（22:00）、`zh-power-auto`（07:00），已注册
+- `scripts/run_nightly.ps1` 也会在开跑前切高性能、结束时切回平衡（try/finally）
+- 手动切换：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\power_perf.ps1
+powershell -ExecutionPolicy Bypass -File scripts\power_auto.ps1
+powercfg /getactivescheme
+```
+
+- 日志：`logs/power.log`
+- 注意：高性能方案主要影响 CPU 调度和最低频率；笔记本 GPU 仍受 65W 功耗墙限制，
+  不会因为切方案就突破。训练时保持插电。
