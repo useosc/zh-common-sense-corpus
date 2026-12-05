@@ -35,5 +35,6 @@ fused_rms = false
 grad_checkpoint = false
 weights_dtype = "bf16"
 param_norm_interval = 100
-skip_grad_norm = 500
+skip_grad_norm = 5000
 peak_tflops = 165.0
+sdpa_flash = false
