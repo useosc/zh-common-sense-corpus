@@ -167,7 +167,9 @@ def main() -> None:
     log_f = open(run_log, "a", encoding="utf-8")
 
     ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len,
-                      block_shuffle=bool(cfg.get("block_shuffle", False)))
+                      block_shuffle=bool(cfg.get("block_shuffle", False)),
+                      block_tokens=int(cfg.get("block_tokens", 16_000_000)),
+                      block_mix=int(cfg.get("block_mix", 4)))
     try:
         _dm = json.load(open(os.path.join(cfg["data_dir"], "meta.json"), encoding="utf-8"))
         total_tokens = int(_dm.get("tokens_train", 0))

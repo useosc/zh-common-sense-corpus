@@ -22,6 +22,7 @@ def main():
     sftp.put(os.path.join(ROOT, "configs", "cloud_4090d_24g.toml"),
              REPO + "/configs/cloud_4090d_24g.toml")
     sftp.put(os.path.join(ROOT, "train", "train.py"), REPO + "/train/train.py")
+    sftp.put(os.path.join(ROOT, "train", "data.py"), REPO + "/train/data.py")
     # write full .env (restores SWANLAB_API_KEY)
     with sftp.file(REPO + "/.env", "w") as f:
         for line in open(os.path.join(ROOT, ".env"), encoding="utf-8"):

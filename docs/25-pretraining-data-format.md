@@ -170,3 +170,30 @@ self.pos = int(self.order[self.ptr]) * self.block   # 每次 refill 取随机块
 - `train/data.py::TokenDataset._refill`
 - `train/train.py`：`TokenDataset(..., block_shuffle=cfg.get("block_shuffle", False))`
 - 配置：`configs/cloud_4090d_24g.toml` 里 `block_shuffle = true`
+
+
+## 10. 2026-12-05：多块混合（解决 loss 缓慢漂移）
+
+原来的块缓冲是 **64M tokens 一个连续块**，块内虽然是随机窗口，但整块来自语料里连续的一段，
+所以领域构成会缓慢变化，loss 表现为"慢慢爬/慢慢掉"，而不是单点尖峰。
+
+现在改成 **4 个块 × 16M tokens 常驻内存，每个 batch 随机从其中一个块取**：
+
+```toml
+block_tokens = 16000000
+block_mix = 4
+block_shuffle = true
+```
+
+- 内存占用约 4 × 32MB = 128MB
+- 每个 batch 的样本来源在 4 个随机块之间轮换，分布更均匀
+- I/O 仍是顺序大块读，不受影响
+
+### 打乱的层次（明确一下）
+
+| 层次 | 是否打乱 | 说明 |
+|---|---|---|
+| 文档级 | 否（仅离线过滤/hash 分 val） | bins 保持语料顺序，文档间用 eos 分隔 |
+| 块级 | ✅ | 块顺序随机（block_shuffle） |
+| 块内窗口 | ✅ | 随机起点切 512 窗口 |
+| token 级全局 | ❌ | 成本高、收益低，业界也基本不做 |
