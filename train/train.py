@@ -223,7 +223,11 @@ def main() -> None:
         if ck_opt and ck_opt != type(opt).__name__:
             print(f"optimizer changed {ck_opt} -> {type(opt).__name__}: skip optimizer state")
         else:
-            opt.load_state_dict(ck["optimizer"])
+            try:
+                opt.load_state_dict(ck["optimizer"])
+            except Exception as e:  # noqa: BLE001
+                print(f"optimizer state incompatible ({type(e).__name__}: {e}); starting fresh")
+                opt.state.clear()
         start_step = ck["step"]
         ck_tokens = int(ck.get("tokens_seen", 0) or 0)
         if not ck_tokens:
@@ -279,7 +283,9 @@ def main() -> None:
     prev_pn = 0.0
     skipped = 0
 
+    last_step = start_step
     for step in range(start_step, cfg["max_steps"]):
+        last_step = step + 1
         lr = get_lr(step, cfg)
         for g in opt.param_groups:
             g["lr"] = lr
@@ -382,7 +388,7 @@ def main() -> None:
             save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
             break
 
-    save_ckpt(ckpt_path, model, opt, cfg["max_steps"], cfg, mcfg, tokens_seen)
+    save_ckpt(ckpt_path, model, opt, last_step, cfg, mcfg, tokens_seen)
     write_experiment(cfg["out_dir"], "pretrain", mcfg, cfg,
                      {"val_loss": round(best_val, 4) if "best_val" in dir() else None})
     swan.finish()
