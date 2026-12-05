@@ -1,64 +1,61 @@
-"""Token dataset: memmapped uint16 stream with multi-block mixing.
+"""Token dataset with in-memory document-level shuffling.
 
-The corpus is much larger than RAM, so random crops across the whole file
-thrash the page cache. Instead we keep several small blocks in memory (each read
-sequentially from a random position) and draw each batch from a random block.
-This keeps both I/O sequential and the data mix uniform, avoiding slow
-domain drift inside one huge contiguous block.
+No extra disk: we read a chunk of the uint16 stream, split it into documents at
+<|endoftext|> (id 0), shuffle those documents, and serve random windows from the
+shuffled buffer. Several chunks from random corpus positions are mixed together.
 """
 from __future__ import annotations
 
 import numpy as np
 import torch
 
+EOS = 0
+
 
 class TokenDataset:
-    def __init__(self, root: str, seq_len: int, block_tokens: int = 16_000_000,
-                 block_shuffle: bool = True, block_mix: int = 4):
+    def __init__(self, root: str, seq_len: int, block_tokens: int = 8_000_000,
+                 block_shuffle: bool = True, block_mix: int = 4,
+                 doc_shuffle: bool = True):
         self.seq_len = seq_len
         self.path = f"{root}/train.bin"
         self.train = np.memmap(self.path, dtype=np.uint16, mode="r")
         self.val = np.memmap(f"{root}/val.bin", dtype=np.uint16, mode="r")
         self.block = block_tokens
-        self.block_shuffle = block_shuffle
         self.k = max(1, block_mix)
+        self.doc_shuffle = doc_shuffle
         self.bufs: list = [None] * self.k
         self.offs = [0] * self.k
-        self.n_blocks = max(1, len(self.train) // self.block)
-        self.order = np.random.permutation(self.n_blocks)
-        self.ptr = 0
-
-    def _next_block_pos(self) -> int:
-        if self.block_shuffle:
-            if self.ptr >= len(self.order):
-                self.order = np.random.permutation(self.n_blocks)
-                self.ptr = 0
-            pos = int(self.order[self.ptr]) * self.block
-            self.ptr += 1
-            return pos
-        pos = int(np.random.randint(0, max(len(self.train) - self.block, 1), dtype=np.int64))
-        return pos
 
     def _refill(self, i: int) -> None:
-        pos = self._next_block_pos()
-        n = min(self.block, len(self.train) - pos)
-        if n < self.seq_len + 2:
-            pos = 0
-            n = min(self.block, len(self.train))
-        self.bufs[i] = np.fromfile(self.path, dtype=np.uint16, count=n, offset=pos * 2)
+        n = min(self.block, len(self.train))
+        pos = int(np.random.randint(0, max(len(self.train) - n, 1), dtype=np.int64))
+        raw = np.fromfile(self.path, dtype=np.uint16, count=n, offset=pos * 2)
+        if self.doc_shuffle:
+            cuts = np.flatnonzero(raw == EOS)
+            if len(cuts) >= 2:
+                # drop the partial doc at each end, shuffle whole documents
+                docs = [raw[s + 1 : e + 1] for s, e in zip(cuts[:-1], cuts[1:])]
+                order = np.random.permutation(len(docs))
+                buf = np.concatenate([docs[j] for j in order])
+                if len(buf) < self.seq_len + 2:
+                    buf = raw
+            else:
+                buf = raw
+        else:
+            buf = raw
+        self.bufs[i] = buf
         self.offs[i] = 0
 
     def get_batch(self, batch_size: int, split: str = "train", device: str = "cuda"):
         if split != "train":
             return self._batch_from(self.val, batch_size, device)
         need = batch_size * self.seq_len + 1
-        # pick a random block that still has enough room, refill if needed
         idxs = np.random.permutation(self.k)
         slot = None
         for i in idxs:
             b = self.bufs[i]
             if b is not None and self.offs[i] + need <= len(b):
-                slot = i
+                slot = int(i)
                 break
         if slot is None:
             slot = int(idxs[0])
