@@ -1,0 +1,9 @@
+{
+  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889",
+  "vocab_size": 32768,
+  "dtype": "uint16",
+  "tokens_train": 28183728094,
+  "tokens_val": 281510901,
+  "shards": 27
+}
