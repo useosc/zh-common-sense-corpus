@@ -255,6 +255,12 @@ def main() -> None:
             "data_meta": cfg.get("_data_meta", {}),
             "train_cfg": cfg,
             "host": socket.gethostname(),
+            "env": {
+                "python": sys.version.split()[0],
+                "torch": torch.__version__,
+                "cuda": torch.version.cuda,
+                "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+            },
             "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
         json.dump(run_meta, open(os.path.join(cfg["out_dir"], "run_meta.json"), "w"),
