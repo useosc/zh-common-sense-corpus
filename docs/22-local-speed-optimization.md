@@ -82,7 +82,7 @@
 
 结论：**用 batch 放大代替梯度累积**，bs8/accum1 是最优点（每步 4,096 tokens）。
 
-最终配置 `configs/v4_1b_local.toml`：
+最终配置 `configs/local_4050_6g.toml`：
 
 - d1536 / L32 / H16 / KV4 / FFN4096 / seq512 / vocab32768
 - batch 8，accum 1（4,096 tokens/步）

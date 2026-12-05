@@ -169,4 +169,4 @@ self.pos = int(self.order[self.ptr]) * self.block   # 每次 refill 取随机块
 
 - `train/data.py::TokenDataset._refill`
 - `train/train.py`：`TokenDataset(..., block_shuffle=cfg.get("block_shuffle", False))`
-- 配置：`configs/v4_1b_cloud.toml` 里 `block_shuffle = true`
+- 配置：`configs/cloud_4090d_24g.toml` 里 `block_shuffle = true`

@@ -155,7 +155,7 @@ def main():
         f.write(DL)
     with sftp.file("/root/autodl-tmp/dl_val.py", "w") as f:
         f.write(VAL)
-    with sftp.file(repo + "/configs/v4_1b_cloud.toml", "w") as f:
+    with sftp.file(repo + "/configs/cloud_4090d_24g.toml", "w") as f:
         f.write(CFG)
 
     for cmd in (

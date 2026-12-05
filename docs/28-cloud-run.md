@@ -18,7 +18,7 @@
 - 总下载约 **50 分钟**（镜像总带宽约 8–20MB/s）
 - `val.bin` 0.56GB，`meta.json` 由脚本写入（tokenizer sha 一致）
 
-## 训练配置（`configs/v4_1b_cloud.toml`）
+## 训练配置（`configs/cloud_4090d_24g.toml`）
 
 | 参数 | 值 | 原因 |
 |---|---|---|
@@ -71,3 +71,25 @@ swan_logger.py 每 45 秒读云端 metrics.jsonl 的新行，上报到 SwanLab�
 | **bs16** | **19,000** | **58%** | 20.1GB |
 
 bs24 预计超过 24GB 会 OOM，暂不尝试。
+
+
+## 配置文件按硬件拆分（2026-12-05）
+
+以后换卡不用改一个巨型配置，按「平台_显卡_显存」命名：
+
+| 文件 | 适用 | 优化器 | batch | 说明 |
+|---|---|---|---|---|
+| `configs/local_4050_6g.toml` | RTX 4050 6GB | Lion | 4 | 显存小，必须梯度检查点 |
+| `configs/cloud_4090d_24g.toml` | RTX 4090D 24GB | **AdamW fp32** | 12 | 显存够，选更稳的 AdamW |
+
+### 为什么云端用 AdamW、本地用 Lion
+
+AdamW fp32 需要 `exp_avg + exp_avg_sq` 两份状态：843M × 4B × 2 = **6.74GB**，
+比 Lion 的 1.69GB 多 **5.05GB**。
+
+- 4090D 24GB：权重 1.69 + 梯度 1.69 + AdamW 6.74 = 10.1GB，激活还能留 ~13.9GB
+  → bs 12 稳定（bs14 太紧，容易 OOM）
+- 4050 6GB：同样配置直接爆显存，只能 Lion + bs4 + 梯度检查点
+
+速度上 Lion 更快（本地 2,620 vs AdamW8bit 1,506 tok/s），但云端显存充足，
+AdamW 更稳、每 token 收敛通常更好，符合“线上稳定优先”的目标。

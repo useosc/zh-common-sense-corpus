@@ -52,5 +52,5 @@
 ## 文件
 
 - 代码：`train/train.py`（skip_grad_norm、skipped 日志）
-- 配置：`configs/v4_1b_local.toml`
+- 配置：`configs/local_4050_6g.toml`
 - 备份：`checkpoints/v4_1b_local/last_step12380_bad.pt`（退化版，留作对照）

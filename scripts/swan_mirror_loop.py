@@ -41,7 +41,7 @@ def pull(info):
     sftp = c.open_sftp()
     with sftp.file(REMOTE + "/checkpoints/v4_1b_cloud/metrics.jsonl") as f:
         raw = f.read().decode("utf-8", "ignore")
-    with sftp.file(REMOTE + "/configs/v4_1b_cloud.toml") as f:
+    with sftp.file(REMOTE + "/configs/cloud_4090d_24g.toml") as f:
         cfg = f.read().decode("utf-8", "ignore")
     c.close()
     recs = [json.loads(l) for l in raw.splitlines() if l.strip().startswith("{")]
