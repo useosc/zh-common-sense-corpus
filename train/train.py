@@ -409,6 +409,16 @@ def main() -> None:
                 archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg,
                              keep=cfg["archive_keep"], tokens_seen=tokens_seen)
 
+        deadline_file = os.path.join(cfg["out_dir"], "deadline")
+        if os.path.exists(deadline_file):
+            try:
+                if time.time() > float(open(deadline_file).read().strip()):
+                    print(f"deadline file reached at step {step + 1}", flush=True)
+                    save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
+                    break
+            except Exception:
+                pass
+
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print(f"time budget reached at step {step + 1}", flush=True)
             save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
