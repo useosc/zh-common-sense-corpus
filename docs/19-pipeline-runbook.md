@@ -206,3 +206,25 @@ HF 作为中转，实例下载 / 云端上传都更可控。
   2. 本地再异步上传 HF
 - 云端 checkpoints 关闭优化器状态（`save_optimizer = false`），单个文件约 1.7GB 而不是 9.5GB
 
+
+
+## 15. 云端磁盘预算（2026-12-05 教训）
+
+AutoDL 实例总盘约 89GB，**租机器前必须先算账**：
+
+| 项 | 大小 |
+|---|---|
+| 完整 bins（train 56.37GB + val 0.56GB） | 57GB |
+| conda 环境 ×2（torch + swanlab） | 约 6GB |
+| checkpoint（last + best，不含优化器） | 6.5GB |
+| archive（保留 1–2 个） | 3.4GB |
+| 余量 | **约 15GB** |
+
+### 硬性规则
+
+1. checkpoint 不存优化器状态（`save_optimizer = false`）：9.5GB → 3.2GB
+2. archive 保留不超过 2 个
+3. 训练脚本保存时先看剩余空间；<10GB 不再写 archive，<4GB 跳过保存并告警
+4. 外部 guard（`disk_guard.py`，每 5 分钟）：剩余 <10GB 删最旧 archive，<6GB 删到只剩 1 个
+5. 每次 save 会先写 `.tmp`，**峰值是 2 倍文件大小**；必须预留 3.5GB 以上
+6. 出现 `*.tmp` 残留要立即删
