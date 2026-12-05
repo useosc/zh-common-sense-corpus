@@ -38,7 +38,7 @@ def main():
     so.channel.recv_exit_status()
     print(so.read().decode()[-300:], se.read().decode()[-300:])
     c.exec_command("cd " + REPO + " && setsid nohup " + PY + " -u train/train.py "
-                   "--config configs/cloud_4090d_24g.toml --resume --max-minutes 300 "
+                   "--config configs/cloud_4090d_24g.toml --resume --max-minutes 230 "
                    "> logs/cloud_train.log 2>&1 < /dev/null &", timeout=10)
     time.sleep(3)
     c.close()
