@@ -228,3 +228,15 @@ AutoDL 实例总盘约 89GB，**租机器前必须先算账**：
 4. 外部 guard（`disk_guard.py`，每 5 分钟）：剩余 <10GB 删最旧 archive，<6GB 删到只剩 1 个
 5. 每次 save 会先写 `.tmp`，**峰值是 2 倍文件大小**；必须预留 3.5GB 以上
 6. 出现 `*.tmp` 残留要立即删
+
+
+## 16. 云端 checkpoint 上传：改用 ModelScope（2026-12-05）
+
+AutoDL 实例访问 `huggingface.co` 被墙，HF 上传不可用；ModelScope 国内直连、速度约 **14MB/s**。
+
+- 仓库：`hellorobot/zh-common-sense-1b-checkpoints`（dataset）
+- 云端脚本：`ms_sync.py`，每 15 分钟检查 `best.pt` / `last.pt` 是否变化，变了就上传
+- token 存在实例 `.env` 的 `MODELSCOPE_API_TOKEN`，不写进代码
+- 临时文件 `/root/autodl-tmp/ms_sync_state.json` 记录已上传版本
+
+本地不再做 HF 中转（原来的 `zh-cloud-ckpt` 任务已删除）。
