@@ -17,8 +17,8 @@ RUN = "v4-1b-cloud-4090d"
 
 swanlab.login(api_key=KEY, relogin=True)
 swanlab.init(project="zh-common-sense", experiment_name=RUN,
-             config={"batch_size": 16, "grad_accum": 1, "seq_len": 512, "lr": 5e-5,
-                     "optimizer": "lion", "compile": True, "grad_checkpoint": False,
+             config={"batch_size": 8, "grad_accum": 1, "seq_len": 512, "lr": 1e-4,
+                     "optimizer": "adamw", "compile": True, "grad_checkpoint": False,
                      "gpu": "4090D"})
 seen = 0
 last = 0

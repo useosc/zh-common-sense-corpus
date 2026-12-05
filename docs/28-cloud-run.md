@@ -93,3 +93,31 @@ AdamW fp32 需要 `exp_avg + exp_avg_sq` 两份状态：843M × 4B × 2 = **6.74
 
 速度上 Lion 更快（本地 2,620 vs AdamW8bit 1,506 tok/s），但云端显存充足，
 AdamW 更稳、每 token 收敛通常更好，符合“线上稳定优先”的目标。
+
+
+## 切到 AdamW（2026-12-05 下午）
+
+### 过程
+
+1. 本地 `last.pt`（step 75,440 / 1.545 亿 tokens）上传云端，耗时约 30 分钟（上行 ~1MB/s）
+2. 第一次启动失败：旧 checkpoint 是 Lion，AdamW 加载其状态报 `KeyError: step`
+   → 加异常保护 + `opt.state.clear()`
+3. bs12 + AdamW fp32 OOM（24GB 上限，logits 一项就 384MB）
+4. 改 bs8，成功：
+
+| 项 | 值 |
+|---|---|
+| 起点 | step 75,440（tokens 154,501,120） |
+| 数据 | 完整 28,183,728,094 tokens（56.37GB） |
+| batch | 8（4,096 tokens/步） |
+| 速度 | **约 10,000 tok/s** |
+| MFU | 约 31% |
+| 显存 | 20.5GB / 24GB |
+| 优化器 | AdamW fp32（状态从零开始） |
+
+AdamW 比 Lion 慢（19k → 10k tok/s），但更稳；显存换 batch 的账：
+AdamW 状态 6.74GB + 权重/梯度 3.4GB + 激活 ~10GB，bs12 会超，bs8 刚好。
+
+### 元数据
+
+checkpoint 现在带 `tokens_seen`、`optimizer_type`、`data_meta`；每个 run 写 `run_meta.json`。
