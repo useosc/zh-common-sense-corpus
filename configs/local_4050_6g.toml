@@ -40,5 +40,5 @@ param_norm_interval = 100
 skip_grad_norm = 500
 peak_tflops = 60.0
 block_shuffle = true
-block_tokens = 4000000
-block_mix = 8
+block_tokens = 1000000
+block_mix = 16
