@@ -161,7 +161,8 @@ def main() -> None:
     run_log = os.path.join(cfg["out_dir"], "metrics.jsonl")
     log_f = open(run_log, "a", encoding="utf-8")
 
-    ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len)
+    ds = TokenDataset(cfg["data_dir"], mcfg.max_seq_len,
+                      block_shuffle=bool(cfg.get("block_shuffle", False)))
     try:
         _dm = json.load(open(os.path.join(cfg["data_dir"], "meta.json"), encoding="utf-8"))
         total_tokens = int(_dm.get("tokens_train", 0))
