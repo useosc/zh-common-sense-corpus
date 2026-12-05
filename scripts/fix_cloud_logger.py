@@ -44,11 +44,15 @@ while True:
                             step=r["step"])
             else:
                 payload = {}
-                for k in ("loss", "lr", "grad_norm", "param_norm", "tok_per_s", "mfu"):
+                keys = (("loss", "train/loss"), ("lr", "train/lr"),
+                        ("grad_norm", "train/grad_norm"), ("param_norm", "train/param_norm"),
+                        ("tok_per_s", "train/tok_per_s"), ("step_ms", "train/step_ms"),
+                        ("tokens_seen", "train/tokens_seen"), ("epoch", "train/epoch"),
+                        ("mfu", "train/mfu"), ("gpu_alloc_gb", "sys/gpu_alloc_gb"),
+                        ("gpu_reserved_gb", "sys/gpu_reserved_gb"), ("skipped", "train/skipped"))
+                for k, key in keys:
                     if k in r:
-                        payload["train/" + k] = r[k]
-                if "skipped" in r:
-                    payload["train/skipped"] = r["skipped"]
+                        payload[key] = r[k]
                 swanlab.log(payload, step=r["step"])
         if appended:
             seen = len(recs)

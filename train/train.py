@@ -280,6 +280,7 @@ def main() -> None:
     loss_acc = 0.0
     best_val = float("inf")
     prev_pn = 0.0
+    last_best_save = 0
     skipped = 0
 
     last_step = start_step
@@ -376,11 +377,15 @@ def main() -> None:
                      step=step + 1)
             if val < best_val:
                 best_val = val
-                save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg, tokens_seen)
+                if (step + 1) - last_best_save >= cfg.get("best_save_interval", 2000):
+                    save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg,
+                              tokens_seen)
+                    last_best_save = step + 1
 
         if (step + 1) % cfg["save_interval"] == 0:
             save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
-            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg, tokens_seen=tokens_seen)
+            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg,
+                         keep=cfg.get("archive_keep", 2), tokens_seen=tokens_seen)
 
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print(f"time budget reached at step {step + 1}", flush=True)
