@@ -38,3 +38,4 @@ param_norm_interval = 100
 skip_grad_norm = 5000
 peak_tflops = 165.0
 sdpa_flash = false
+block_shuffle = true

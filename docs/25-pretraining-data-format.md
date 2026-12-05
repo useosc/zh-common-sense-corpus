@@ -119,3 +119,54 @@ GPU 等数据（我们实测只有 1,560 tok/s）；块缓冲把它变成顺序�
 | 数据读取/块缓冲 | `train/data.py` |
 | 训练循环/取 batch | `train/train.py` |
 | bins 元信息 | `data/processed/v4/meta.json` |
+
+
+## 9. 数据打乱策略（2026-12-05 更新）
+
+### 生成 bins 时：不打乱
+
+- `tokenize_parts.py` 按 parquet part 顺序处理，文档之间只插入 `<|endoftext|>`
+- val 集按 `crc32(text) % 100 == 0` 确定性抽取（约 1% 文档）
+- 所以 `train.bin` 的顺序等于原始语料顺序，**没有做全局 shuffle**
+
+### 训练时：block 级 shuffle + block 内随机窗口
+
+`train/data.py` 的 `TokenDataset`：
+
+- 把整个 `train.bin` 切成 **128MB 块（64,000,000 tokens）**
+- 每次 refill 顺序读一个块到内存
+- 在块内随机选 `batch × seq` 的起点
+
+默认（旧行为）是 **顺序块**：block 按文件顺序推进，只在块内随机。
+
+新行为（`block_shuffle = true`，2026-12-05 起云端启用）：
+
+```python
+self.order = np.random.permutation(self.n_blocks)   # 全语料 block 顺序打乱
+...
+self.pos = int(self.order[self.ptr]) * self.block   # 每次 refill 取随机块
+```
+
+- 全语料 block 顺序随机，每轮（`n_blocks` 个块）重新洗牌
+- 好处：不会连续几小时只看同一段语料，避免来源/领域偏斜
+- 代价：基本没有，仍然是 128MB 顺序大块读，只是块位置随机
+
+### 规模换算
+
+| 语料 | tokens | block 数（64M/块） |
+|---|---|---|
+| 本地完整 bins | 281.8 亿 | 约 440 块 |
+| 云端 6 分片 | 64.4 亿 | 约 100 块 |
+
+### 为什么不做 token 级全局 shuffle
+
+- 56GB 数据无法整体载入内存排序
+- 真全局 shuffle 需要外部排序或随机索引表，收益相比 block 级 shuffle 很小
+- 业界常见做法也是 document-level shuffle 或 block/sequence packing（GPT-3、Llama 系列），
+  不做 token 级全局打乱
+
+### 代码位置
+
+- `train/data.py::TokenDataset._refill`
+- `train/train.py`：`TokenDataset(..., block_shuffle=cfg.get("block_shuffle", False))`
+- 配置：`configs/v4_1b_cloud.toml` 里 `block_shuffle = true`
