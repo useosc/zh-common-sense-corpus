@@ -172,3 +172,27 @@ git push origin main
 - 当前保持系统「平衡」方案，亮度保持最低（0）
 
 需要时可以手动 `powercfg /setactive SCHEME_MIN`，或按 Fn+Q 切联想厂商模式。
+
+
+## 14. 云端资产流程（2026-12-05 定）
+
+正确顺序：**先把数据/权重放到 HF，再租机器，实例从网络下载。**
+
+```
+本地/上一台实例  --上传-->  HuggingFace  --下载-->  新实例
+（不在本地和实例之间直接传大文件）
+```
+
+原因：本地到云端上行只有约 1MB/s，3.2GB 的 checkpoint 传了 30 分钟；
+HF 作为中转，实例下载 / 云端上传都更可控。
+
+### 具体约定
+
+1. 语料 bins、tokenizer：提前传到 HF dataset（已有 `zh-common-sense-corpus-v4-tokens`）
+2. checkpoint：云端训练时由 `scripts/ckpt_sync.py` 定期上传到
+   `hellorobot/zh-common-sense-1b-checkpoints`，本地只保留最新 2 个
+3. 新实例开机后：
+   - 从 HF 下载所需分片（Range 续传 + 校验大小）
+   - 从 HF 下载 last.pt 续训
+   - 不再从本地 sftp 上传大文件
+4. 本地脚本只负责编排（SSH 执行命令），不搬运数据
