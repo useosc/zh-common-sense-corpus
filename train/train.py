@@ -91,6 +91,7 @@ def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfi
         "model": model.state_dict(),
         "step": step,
         "tokens_seen": tokens_seen,
+        "best_val": cfg.get("_best_val", float("inf")),
         "optimizer_type": type(opt).__name__,
         "data_meta": cfg.get("_data_meta", {}),
         "train_cfg": cfg,
@@ -219,6 +220,7 @@ def main() -> None:
         )
     start_step = 0
     ck_tokens = 0
+    ck_best = float("inf")
     ckpt_path = os.path.join(cfg["out_dir"], "last.pt")
     if args.resume and os.path.exists(ckpt_path):
         ck = torch.load(ckpt_path, map_location=device, weights_only=False)
@@ -234,6 +236,7 @@ def main() -> None:
                 opt.state.clear()
         start_step = ck["step"]
         ck_tokens = int(ck.get("tokens_seen", 0) or 0)
+        ck_best = float(ck.get("best_val", float("inf")))
         if not ck_tokens:
             _old = ck.get("train_cfg", {})
             try:
@@ -249,6 +252,7 @@ def main() -> None:
 
     tokens_per_step = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
     tokens_seen = ck_tokens if ck_tokens else start_step * tokens_per_step
+    cfg["_best_val"] = ck_best
     print(f"tokens/step={tokens_per_step:,} max_steps={cfg['max_steps']} tokens_seen={tokens_seen:,}")
     os.makedirs(cfg["out_dir"], exist_ok=True)
     try:
@@ -289,7 +293,7 @@ def main() -> None:
     t0 = time.time()
     t_log = t0
     loss_acc = 0.0
-    best_val = float("inf")
+    best_val = float(cfg.get("_best_val", float("inf")))
     prev_pn = 0.0
     last_best_save = 0
     import collections
@@ -398,6 +402,7 @@ def main() -> None:
                      step=step + 1)
             if val < best_val:
                 best_val = val
+                cfg["_best_val"] = val
                 if (step + 1) - last_best_save >= cfg.get("best_save_interval", 2000):
                     save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg,
                               tokens_seen)

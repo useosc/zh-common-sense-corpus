@@ -83,3 +83,11 @@
 16. **本地→云端 sftp 只有约 1MB/s**
     - 3.2GB checkpoint 传了 30 分钟
     - 经验：大文件走 HF/ModelScope 中转，本地只做编排
+
+
+## 17. best_val 未持久化，best.pt 被更差的 checkpoint 覆盖（2026-12-06 凌晨）
+
+- 现象：重启后 est_val 初始化为 inf，第一次 eval 无论好坏都会覆盖 best.pt；
+  186k（val 4.1652）覆盖了真正的 178k（4.0835）
+- 修复：checkpoint 增加 est_val 字段；resume 时恢复；只有 val 真正更低才写 best.pt
+- 恢复方式：用 rchive/step_170000.pt（val 4.0861）回填 last.pt，并从 170k 续训
