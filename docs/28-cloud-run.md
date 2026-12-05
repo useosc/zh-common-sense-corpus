@@ -121,3 +121,27 @@ AdamW 状态 6.74GB + 权重/梯度 3.4GB + 激活 ~10GB，bs12 会超，bs8 刚
 ### 元数据
 
 checkpoint 现在带 `tokens_seen`、`optimizer_type`、`data_meta`；每个 run 写 `run_meta.json`。
+
+
+## 环境升级：py3.11 + torch 2.5（2026-12-05 14:00）
+
+旧镜像 py3.8 + torch2.0 限制太多，已在实例内建新 conda 环境：
+
+| 项 | 旧 | 新 |
+|---|---|---|
+| Python | 3.8 | **3.11.18** |
+| torch | 2.0.0+cu118 | **2.5.1+cu124** |
+| F.rms_norm | 无 | 可用（`fused_rms = true`） |
+| flash attention（sm89） | 不可用 | 可用（`sdpa_flash = true`） |
+| SwanLab | 只能外部镜像 | 训练进程直接上报 |
+
+torch 通过阿里云 pypi 镜像安装（download.pytorch.org 不可达），约 15 分钟。
+
+### 效果
+
+| 配置 | tok/s | MFU |
+|---|---|---|
+| 旧环境 bs8 | 10,250 | 31% |
+| **新环境 bs10** | **约 17,700** | **54%** |
+
+显存 reserved 24.4GB，比较满，后续若要 bs12 需再评估。
