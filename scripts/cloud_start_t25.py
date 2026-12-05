@@ -35,7 +35,7 @@ def main():
     c.connect(info["proxy_host"], port=info["ssh_port"], username="root",
               password=info["root_password"], timeout=30, banner_timeout=30)
     cmd = (f"cd {REPO} && setsid nohup {PY} -u train/train.py "
-           "--config configs/cloud_4090d_24g.toml --resume --max-minutes 360 "
+           "--config configs/cloud_4090d_24g.toml --resume --max-minutes 420 "
            "> logs/cloud_train.log 2>&1 < /dev/null &")
     c.exec_command(cmd, timeout=15)
     time.sleep(3)
