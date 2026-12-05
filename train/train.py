@@ -189,7 +189,7 @@ def main() -> None:
             return x, []
         model._run_blocks = types.MethodType(_run_blocks, model)
     run_id = f"{cfg.get('run_name', 'run')}-{time.strftime('%m%d-%H%M')}"
-    swan = Swan("zh-common-sense", run_id, {"model": mcfg.__dict__})
+    swan = Swan("zh-common-sense", run_id, {"model": mcfg.__dict__, "train": cfg})
     n_all = count_params(model)
     n_nonemb = count_params(model, non_embedding=True)
     print(f"model={mcfg.arch} params={n_all/1e6:.2f}M (non-embedding {n_nonemb/1e6:.2f}M)")
