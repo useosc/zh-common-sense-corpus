@@ -20,6 +20,7 @@ def main():
     sftp = c.open_sftp()
     sftp.put(os.path.join(ROOT, "configs", "cloud_4090d_24g.toml"),
              REPO + "/configs/cloud_4090d_24g.toml")
+    sftp.put(os.path.join(ROOT, "train", "train.py"), REPO + "/train/train.py")
     try:
         c.exec_command("pkill -f 'train/train.py'", timeout=10)
     except Exception:

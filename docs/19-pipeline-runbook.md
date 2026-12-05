@@ -192,7 +192,17 @@ HF 作为中转，实例下载 / 云端上传都更可控。
 2. checkpoint：云端训练时由 `scripts/ckpt_sync.py` 定期上传到
    `hellorobot/zh-common-sense-1b-checkpoints`，本地只保留最新 2 个
 3. 新实例开机后：
-   - 从 HF 下载所需分片（Range 续传 + 校验大小）
+   - 从 HF（hf-mirror）下载所需分片（Range 续传 + 校验大小）
    - 从 HF 下载 last.pt 续训
    - 不再从本地 sftp 上传大文件
 4. 本地脚本只负责编排（SSH 执行命令），不搬运数据
+
+### 实测补充：云端直连 HF 会被墙
+
+- AutoDL 实例访问 `huggingface.co` 报 `Network is unreachable`
+- 下载可以用 `hf-mirror.com`（读），但上传不行
+- 所以要备份云端 checkpoint 时：
+  1. 从实例 sftp 拉回本地（国内链路，通常 5–10MB/s）
+  2. 本地再异步上传 HF
+- 云端 checkpoints 关闭优化器状态（`save_optimizer = false`），单个文件约 1.7GB 而不是 9.5GB
+

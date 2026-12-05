@@ -87,19 +87,18 @@ def archive_ckpt(out_dir: str, model, opt, step: int, cfg: dict, model_cfg: Mode
 def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
               tokens_seen: int = 0) -> None:
     tmp = path + ".tmp"
-    torch.save(
-        {
-            "model": model.state_dict(),
-            "optimizer": opt.state_dict(),
-            "step": step,
-            "tokens_seen": tokens_seen,
-            "optimizer_type": type(opt).__name__,
-            "data_meta": cfg.get("_data_meta", {}),
-            "train_cfg": cfg,
-            "model_cfg": model_cfg.__dict__,
-        },
-        tmp,
-    )
+    payload = {
+        "model": model.state_dict(),
+        "step": step,
+        "tokens_seen": tokens_seen,
+        "optimizer_type": type(opt).__name__,
+        "data_meta": cfg.get("_data_meta", {}),
+        "train_cfg": cfg,
+        "model_cfg": model_cfg.__dict__,
+    }
+    if cfg.get("save_optimizer", True):
+        payload["optimizer"] = opt.state_dict()
+    torch.save(payload, tmp)
     os.replace(tmp, path)
 
 
