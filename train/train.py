@@ -289,6 +289,8 @@ def main() -> None:
     best_val = float("inf")
     prev_pn = 0.0
     last_best_save = 0
+    import collections
+    loss_hist = collections.deque(maxlen=100)
     skipped = 0
 
     last_step = start_step
@@ -309,18 +311,26 @@ def main() -> None:
             (loss / cfg["grad_accum"]).backward()
             total_loss += loss.item() / cfg["grad_accum"]
 
-        gn = None
-        if cfg["grad_clip"] > 0:
-            gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"]))
-        else:
-            gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), 1e9))
-        skip_thr = float(cfg.get("skip_grad_norm", 0) or 0)
-        skipped_now = skip_thr > 0 and gn > skip_thr
-        if skipped_now:
+        skip_loss = False
+        if cfg.get("skip_loss_factor", 0) and len(loss_hist) >= 50:
+            _m = sum(loss_hist) / len(loss_hist)
+            if total_loss > _m * float(cfg["skip_loss_factor"]):
+                skip_loss = True
+        if skip_loss:
             skipped += 1
             opt.zero_grad(set_to_none=True)
         else:
-            opt.step()
+            gn = float(torch.nn.utils.clip_grad_norm_(
+                model.parameters(), cfg["grad_clip"] if cfg["grad_clip"] > 0 else 1e9))
+            thr = float(cfg.get("skip_grad_norm_late", cfg.get("skip_grad_norm", 0)) or 0) \
+                if step >= int(cfg.get("skip_grad_norm_after", 0)) \
+                else float(cfg.get("skip_grad_norm", 0) or 0)
+            if thr > 0 and gn > thr:
+                skipped += 1
+                opt.zero_grad(set_to_none=True)
+            else:
+                opt.step()
+        loss_hist.append(total_loss)
         tokens_seen += tokens_per_step
 
         loss_acc += total_loss
