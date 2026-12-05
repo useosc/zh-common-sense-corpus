@@ -140,6 +140,11 @@ def main() -> None:
     cfg.setdefault("peak_tflops", 60.0)
     cfg.setdefault("param_norm_interval", 100)
     cfg.setdefault("compile_mode", "")
+    cfg.setdefault("sdpa_flash", True)
+    if not cfg["sdpa_flash"]:
+        torch.backends.cuda.enable_flash_sdp(False)
+        torch.backends.cuda.enable_mem_efficient_sdp(True)
+        print("flash attention disabled (sm<80 or old torch)")
     if args.smoke:
         cfg["max_steps"] = 50
         cfg["eval_interval"] = 25
