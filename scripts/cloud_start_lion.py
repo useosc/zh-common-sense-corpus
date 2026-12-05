@@ -25,8 +25,8 @@ def main():
     c.connect(info["proxy_host"], port=info["ssh_port"], username="root",
               password=info["root_password"], timeout=30, banner_timeout=30)
     sftp = c.open_sftp()
-    sftp.put(os.path.join(ROOT, "configs", "cloud_4090d_24g.toml"),
-             REPO + "/configs/cloud_4090d_24g.toml")
+    sftp.put(os.path.join(ROOT, "configs", "cloud_4090d_24g_lion.toml"),
+             REPO + "/configs/cloud_4090d_24g_lion.toml")
     sftp.put(os.path.join(ROOT, "train", "train.py"), REPO + "/train/train.py")
     sftp.put(os.path.join(ROOT, "train", "data.py"), REPO + "/train/data.py")
     with sftp.file("/root/autodl-tmp/restore_best.py", "w") as f:
@@ -36,7 +36,7 @@ def main():
     so.channel.recv_exit_status()
     print(so.read().decode()[-200:], se.read().decode()[-200:])
     c.exec_command("cd " + REPO + " && setsid nohup " + PY + " -u train/train.py "
-                   "--config configs/cloud_4090d_24g.toml --resume --max-minutes 600 "
+                   "--config configs/cloud_4090d_24g_lion.toml --resume --max-minutes 600 "
                    "> logs/cloud_train.log 2>&1 < /dev/null &", timeout=10)
     c.close()
     print("started lion")

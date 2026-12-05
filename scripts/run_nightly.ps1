@@ -5,7 +5,7 @@ param([int]$EndHour = 8)
 
 $repo = "D:\deepseek\zh-common-sense-corpus"
 $python = "python"
-$config = "configs\local_4050_6g.toml"
+$config = "configs\local_4050_6g_lion.toml"
 
 Set-Location $repo
 New-Item -ItemType Directory -Force -Path logs | Out-Null
