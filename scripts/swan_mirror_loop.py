@@ -67,6 +67,7 @@ def main():
             if appended and last > 100 and max(r["step"] for r in appended) < last:
                 # training restarted: close the old run and start a new one
                 swanlab.finish()
+                swanlab.login(api_key=key, relogin=True)
                 name = "v4-1b-cloud-4090d-" + time.strftime("%m%d-%H%M")
                 swanlab.init(project="zh-common-sense", experiment_name=name,
                              config=parse_cfg(cfg))

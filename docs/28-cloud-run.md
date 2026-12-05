@@ -46,3 +46,28 @@
   `hellorobot/zh-common-sense-1b-checkpoints`，成功后删除本地
 - Windows 计划任务 `zh-ckpt-sync` 每小时跑一次
 - 云端：archive 保留 3 个（3.2GB×3），磁盘足够；结束后用 sftp 拉回 best.pt
+
+
+## SwanLab 指标上报（2026-12-05）
+
+云端 Python 3.8 + 旧版 swanlab（0.4.x）调用新 API 返回 422，新版 swanlab 不支持 py3.8。
+解决：在云端建 py3.10 环境，只装 swanlab（不装 torch）：
+
+`ash
+conda create -y -n swan python=3.10
+/root/miniconda3/envs/swan/bin/pip install swanlab
+nohup env SWANLAB_API_KEY=... /root/miniconda3/envs/swan/bin/python -u swan_logger.py &
+`
+
+swan_logger.py 每 45 秒读云端 metrics.jsonl 的新行，上报到 SwanLab：
+- run 名：4-1b-cloud-4090d
+- config 里包含：batch_size、grad_accum、seq_len、lr、optimizer、compile、grad_checkpoint、gpu
+
+## 性能调参（bs16）
+
+| 配置 | tok/s | MFU | 显存 |
+|---|---|---|---|
+| bs8 | 16,500 | 50% | 11.9GB |
+| **bs16** | **19,000** | **58%** | 20.1GB |
+
+bs24 预计超过 24GB 会 OOM，暂不尝试。
