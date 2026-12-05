@@ -71,11 +71,11 @@ def evaluate(model, ds: TokenDataset, cfg: dict, device: str) -> float:
 
 
 def archive_ckpt(out_dir: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
-                 keep: int = 3) -> None:
+                 keep: int = 3, tokens_seen: int = 0) -> None:
     arch = os.path.join(out_dir, "archive")
     os.makedirs(arch, exist_ok=True)
     path = os.path.join(arch, f"step_{step:06d}.pt")
-    save_ckpt(path, model, opt, step, cfg, model_cfg)
+    save_ckpt(path, model, opt, step, cfg, model_cfg, tokens_seen)
     files = sorted(glob.glob(os.path.join(arch, "step_*.pt")))
     for f in files[:-keep]:
         try:
@@ -84,13 +84,17 @@ def archive_ckpt(out_dir: str, model, opt, step: int, cfg: dict, model_cfg: Mode
             pass
 
 
-def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig) -> None:
+def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
+              tokens_seen: int = 0) -> None:
     tmp = path + ".tmp"
     torch.save(
         {
             "model": model.state_dict(),
             "optimizer": opt.state_dict(),
             "step": step,
+            "tokens_seen": tokens_seen,
+            "optimizer_type": type(opt).__name__,
+            "data_meta": cfg.get("_data_meta", {}),
             "train_cfg": cfg,
             "model_cfg": model_cfg.__dict__,
         },
@@ -166,6 +170,7 @@ def main() -> None:
     try:
         _dm = json.load(open(os.path.join(cfg["data_dir"], "meta.json"), encoding="utf-8"))
         total_tokens = int(_dm.get("tokens_train", 0))
+        cfg["_data_meta"] = _dm
     except Exception:
         total_tokens = 0
     if cfg["fused_rms"]:
@@ -209,19 +214,50 @@ def main() -> None:
             weight_decay=cfg["weight_decay"], fused=True,
         )
     start_step = 0
+    ck_tokens = 0
     ckpt_path = os.path.join(cfg["out_dir"], "last.pt")
     if args.resume and os.path.exists(ckpt_path):
         ck = torch.load(ckpt_path, map_location=device, weights_only=False)
         model.load_state_dict(ck["model"])
-        opt.load_state_dict(ck["optimizer"])
+        ck_opt = ck.get("optimizer_type")
+        if ck_opt and ck_opt != type(opt).__name__:
+            print(f"optimizer changed {ck_opt} -> {type(opt).__name__}: skip optimizer state")
+        else:
+            opt.load_state_dict(ck["optimizer"])
         start_step = ck["step"]
+        ck_tokens = int(ck.get("tokens_seen", 0) or 0)
+        if not ck_tokens:
+            _old = ck.get("train_cfg", {})
+            try:
+                ck_tokens = start_step * int(_old.get("batch_size", 1)) * \
+                    int(_old.get("grad_accum", 1)) * int(mcfg.max_seq_len)
+            except Exception:
+                ck_tokens = 0
+        ck_data = ck.get("data_meta", {})
         del ck
         if device == "cuda":
             torch.cuda.empty_cache()
-        print(f"resumed from step {start_step}")
+        print(f"resumed from step {start_step} (tokens_seen={ck_tokens:,}, ckpt data={ck_data.get('tokens_train', '?')})")
 
     tokens_per_step = cfg["batch_size"] * cfg["grad_accum"] * mcfg.max_seq_len
-    print(f"tokens/step={tokens_per_step:,} max_steps={cfg['max_steps']}")
+    tokens_seen = ck_tokens if ck_tokens else start_step * tokens_per_step
+    print(f"tokens/step={tokens_per_step:,} max_steps={cfg['max_steps']} tokens_seen={tokens_seen:,}")
+    os.makedirs(cfg["out_dir"], exist_ok=True)
+    try:
+        import socket
+        run_meta = {
+            "resumed_from_step": start_step,
+            "tokens_seen_at_start": tokens_seen,
+            "tokens_per_step": tokens_per_step,
+            "data_meta": cfg.get("_data_meta", {}),
+            "train_cfg": cfg,
+            "host": socket.gethostname(),
+            "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        }
+        json.dump(run_meta, open(os.path.join(cfg["out_dir"], "run_meta.json"), "w"),
+                  ensure_ascii=False, indent=2)
+    except Exception as e:  # noqa: BLE001
+        print(f"run_meta write failed: {e}")
     train_model = model
     if cfg["compile"]:
         try:
@@ -271,6 +307,7 @@ def main() -> None:
             opt.zero_grad(set_to_none=True)
         else:
             opt.step()
+        tokens_seen += tokens_per_step
 
         loss_acc += total_loss
         if (step + 1) % cfg["log_interval"] == 0:
@@ -297,8 +334,8 @@ def main() -> None:
                 "param_norm": round(pn, 4),
                 "tok_per_s": round(tok_s),
                 "step_ms": round(step_ms, 1),
-                "tokens_seen": (step + 1) * tokens_per_step,
-                "epoch": round((step + 1) * tokens_per_step / total_tokens, 4) if total_tokens else 0,
+                "tokens_seen": tokens_seen,
+                "epoch": round(tokens_seen / total_tokens, 6) if total_tokens else 0,
                 "mfu": round(mfu, 4),
                 "skipped": skipped,
                 "gpu_alloc_gb": round(torch.cuda.memory_allocated() / 1e9, 2) if device == "cuda" else 0,
@@ -334,18 +371,18 @@ def main() -> None:
                      step=step + 1)
             if val < best_val:
                 best_val = val
-                save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg)
+                save_ckpt(os.path.join(cfg["out_dir"], "best.pt"), model, opt, step + 1, cfg, mcfg, tokens_seen)
 
         if (step + 1) % cfg["save_interval"] == 0:
-            save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg)
-            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg)
+            save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
+            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg, tokens_seen=tokens_seen)
 
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print(f"time budget reached at step {step + 1}", flush=True)
-            save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg)
+            save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
             break
 
-    save_ckpt(ckpt_path, model, opt, cfg["max_steps"], cfg, mcfg)
+    save_ckpt(ckpt_path, model, opt, cfg["max_steps"], cfg, mcfg, tokens_seen)
     write_experiment(cfg["out_dir"], "pretrain", mcfg, cfg,
                      {"val_loss": round(best_val, 4) if "best_val" in dir() else None})
     swan.finish()
