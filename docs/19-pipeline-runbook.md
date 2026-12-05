@@ -240,3 +240,27 @@ AutoDL 实例访问 `huggingface.co` 被墙，HF 上传不可用；ModelScope �
 - 临时文件 `/root/autodl-tmp/ms_sync_state.json` 记录已上传版本
 
 本地不再做 HF 中转（原来的 `zh-cloud-ckpt` 任务已删除）。
+
+
+## 17. 检查点策略（2026-12-05 调整）
+
+保存和归档分开，均可配置：
+
+| 配置 | 含义 | 云端 | 本地 |
+|---|---|---|---|
+| `save_interval` | 写 `last.pt` 的频率（可恢复点） | 1,000 步 | 1,000 步 |
+| `archive_interval` | 生成 `archive/step_XXXXXX.pt` 的频率 | **10,000 步** | 500 步 |
+| `archive_keep` | 本地保留 archive 个数 | 3 | 10 |
+| `best_save_interval` | best.pt 最小重写间隔 | 2,000 步 | 2,000 步 |
+
+### 远程备份
+
+- **ModelScope**：`hellorobot/zh-common-sense-1b-checkpoints`
+- 只上传 **带 step 号的 archive**（`archive/step_085000.pt` …），外加一个 `best.pt`
+- 云端每 15 分钟扫描一次，新文件才传（state 文件记录已传清单）
+- 这样远程能区分不同 step，而不是只覆盖 best/last
+
+### 本地
+
+- 本地按 `save_interval` 存 last、按 `archive_interval` 存快照，最多留 10 个
+- 本地不再上传（避免慢上行浪费时间），云端负责归档

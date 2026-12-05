@@ -129,6 +129,8 @@ def main() -> None:
     cfg.setdefault("eval_batches", 20)
     cfg.setdefault("log_interval", 10)
     cfg.setdefault("save_interval", 1000)
+    cfg.setdefault("archive_interval", cfg["save_interval"])
+    cfg.setdefault("archive_keep", 2)
     cfg.setdefault("weight_decay", 0.1)
     cfg.setdefault("beta1", 0.9)
     cfg.setdefault("beta2", 0.95)
@@ -390,8 +392,9 @@ def main() -> None:
 
         if (step + 1) % cfg["save_interval"] == 0:
             save_ckpt(ckpt_path, model, opt, step + 1, cfg, mcfg, tokens_seen)
-            archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg,
-                         keep=cfg.get("archive_keep", 2), tokens_seen=tokens_seen)
+            if (step + 1) % cfg["archive_interval"] == 0:
+                archive_ckpt(cfg["out_dir"], model, opt, step + 1, cfg, mcfg,
+                             keep=cfg["archive_keep"], tokens_seen=tokens_seen)
 
         if args.max_minutes and (time.time() - t0) / 60 > args.max_minutes:
             print(f"time budget reached at step {step + 1}", flush=True)
