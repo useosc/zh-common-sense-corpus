@@ -177,15 +177,15 @@ self.pos = int(self.order[self.ptr]) * self.block   # 每次 refill 取随机块
 原来的块缓冲是 **64M tokens 一个连续块**，块内虽然是随机窗口，但整块来自语料里连续的一段，
 所以领域构成会缓慢变化，loss 表现为"慢慢爬/慢慢掉"，而不是单点尖峰。
 
-现在改成 **4 个块 × 16M tokens 常驻内存，每个 batch 随机从其中一个块取**：
+现在改成 **8 个块 × 4M tokens 常驻内存，每个 batch 随机从其中一个块取**：
 
 ```toml
-block_tokens = 16000000
-block_mix = 4
+block_tokens = 4000000
+block_mix = 8
 block_shuffle = true
 ```
 
-- 内存占用约 4 × 32MB = 128MB
+- 内存占用约 8 × 8MB = 64MB
 - 每个 batch 的样本来源在 4 个随机块之间轮换，分布更均匀
 - I/O 仍是顺序大块读，不受影响
 
