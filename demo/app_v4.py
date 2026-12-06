@@ -19,7 +19,7 @@ from model import build_model  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-CKPT = os.path.join(ROOT, "checkpoints/cloud_4090d/best.pt")
+CKPT = os.path.join(ROOT, "checkpoints/cloud_4090d/best_185000.pt")
 TOK = os.path.join(ROOT, "tokenizer/v4/tokenizer.json")
 
 app = Flask(__name__)

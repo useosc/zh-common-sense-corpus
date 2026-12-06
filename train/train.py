@@ -84,8 +84,39 @@ def archive_ckpt(out_dir: str, model, opt, step: int, cfg: dict, model_cfg: Mode
             pass
 
 
+def ensure_disk(need_gb: float, out_dir: str) -> bool:
+    """Free space by deleting oldest archives / stale tmp files when low."""
+    import shutil
+    def free_gb() -> float:
+        return shutil.disk_usage(out_dir).free / 1e9
+    if free_gb() >= need_gb:
+        return True
+    for f in sorted(glob.glob(os.path.join(out_dir, "archive", "step_*.pt")),
+                    key=os.path.getmtime):
+        if free_gb() >= need_gb:
+            break
+        try:
+            os.remove(f)
+            print(f"disk: removed archive {os.path.basename(f)}", flush=True)
+        except OSError:
+            pass
+    for f in glob.glob(os.path.join(out_dir, "*.tmp")):
+        try:
+            os.remove(f)
+            print(f"disk: removed stale tmp {os.path.basename(f)}", flush=True)
+        except OSError:
+            pass
+    ok = free_gb() >= need_gb
+    if not ok:
+        print(f"disk: WARNING only {free_gb():.1f}G free, need {need_gb:.1f}G", flush=True)
+    return ok
+
+
 def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
               tokens_seen: int = 0) -> None:
+    if not ensure_disk(6.0, cfg["out_dir"]):
+        print(f"disk: skip save at step {step}", flush=True)
+        return
     tmp = path + ".tmp"
     payload = {
         "model": model.state_dict(),

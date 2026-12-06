@@ -23,16 +23,22 @@ BASE = "/root/autodl-tmp/zh-common-sense-corpus/checkpoints/v4_1b_cloud"
 while True:
     free = shutil.disk_usage("/").free / 1e9
     arch = sorted(glob.glob(BASE + "/archive/step_*.pt"))
-    if free < 10 and arch:
+    if free < 20 and arch:
         os.remove(arch[0])
         print(f"free={free:.1f}G removed {arch[0]}", flush=True)
-    if free < 6 and arch:
+    if free < 12 and arch:
         for f in arch[:-1]:
             try:
                 os.remove(f)
             except OSError:
                 pass
-    time.sleep(300)
+    for f in glob.glob(BASE + "/*.tmp"):
+        try:
+            os.remove(f)
+            print(f"free={free:.1f}G removed stale {f}", flush=True)
+        except OSError:
+            pass
+    time.sleep(120)
 '''
 
 
