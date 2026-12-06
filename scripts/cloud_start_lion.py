@@ -10,8 +10,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "/root/autodl-tmp/zh-common-sense-corpus"
 PY = "/root/miniconda3/envs/t25/bin/python"
 
-RESTORE = '''import torch
-ck = torch.load("checkpoints/v4_1b_cloud/best.pt", map_location="cpu", weights_only=False)
+RESTORE = '''import os, torch
+p = "/tmp/best_ms.pt" if os.path.exists("/tmp/best_ms.pt") else "checkpoints/v4_1b_cloud/best.pt"
+ck = torch.load(p, map_location="cpu", weights_only=False)
 ck["best_val"] = 4.0134
 torch.save(ck, "checkpoints/v4_1b_cloud/last.pt")
 print("restored", ck["step"])
