@@ -20,6 +20,7 @@ def main():
     sftp = c.open_sftp()
     sftp.put(os.path.join(ROOT, "configs", "cloud_4090d_24g_adamw.toml"),
              REPO + "/configs/cloud_4090d_24g_adamw.toml")
+    sftp.put(os.path.join(ROOT, "train", "train.py"), REPO + "/train/train.py")
     c.exec_command("cd " + REPO + " && setsid nohup " + PY + " -u train/train.py "
                    "--config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440 "
                    "> logs/cloud_train.log 2>&1 < /dev/null &", timeout=10)
