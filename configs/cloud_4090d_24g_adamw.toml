@@ -13,8 +13,8 @@ rope_theta = 10000.0
 [train]
 data_dir = "data/processed/v4"
 out_dir = "checkpoints/v4_1b_cloud"
-batch_size = 12
-grad_accum = 1
+batch_size = 6
+grad_accum = 14
 lr = 0.00003
 min_lr = 0.000003
 warmup_steps = 200
