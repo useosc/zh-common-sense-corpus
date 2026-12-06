@@ -102,6 +102,8 @@ def ensure_disk(need_gb: float, out_dir: str) -> bool:
             pass
     for f in glob.glob(os.path.join(out_dir, "*.tmp")):
         try:
+            if os.path.getmtime(f) > time.time() - 900:
+                continue
             os.remove(f)
             print(f"disk: removed stale tmp {os.path.basename(f)}", flush=True)
         except OSError:

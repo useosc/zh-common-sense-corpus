@@ -34,6 +34,8 @@ while True:
                 pass
     for f in glob.glob(BASE + "/*.tmp"):
         try:
+            if time.time() - os.path.getmtime(f) < 900:
+                continue
             os.remove(f)
             print(f"free={free:.1f}G removed stale {f}", flush=True)
         except OSError:
