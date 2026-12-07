@@ -344,10 +344,13 @@ def main() -> None:
     for step in range(start_step, cfg["max_steps"]):
         last_step = step + 1
         lr = get_lr(step, cfg)
+        muon_lr_now = 0.0
         if cfg["optimizer"] == "muon":
             scale = lr / cfg["lr"]
+            ramp = min(1.0, (step - start_step + 1) / max(1, int(cfg.get("muon_warmup_steps", 100))))
+            muon_lr_now = cfg["muon_lr"] * scale * ramp
             for g in opt.muon.param_groups:
-                g["lr"] = cfg["muon_lr"] * scale
+                g["lr"] = muon_lr_now
             for g in opt.adam.param_groups:
                 g["lr"] = cfg["lr"] * scale
         else:
@@ -408,6 +411,7 @@ def main() -> None:
                 "step": step + 1,
                 "loss": round(loss_acc / cfg["log_interval"], 4),
                 "lr": round(lr, 6),
+                "muon_lr": round(muon_lr_now, 6),
                 "grad_norm": round(gn, 4),
                 "param_norm": round(pn, 4),
                 "tok_per_s": round(tok_s),
@@ -426,6 +430,7 @@ def main() -> None:
             swan.log({
                 "train/loss": rec["loss"],
                 "train/lr": rec["lr"],
+                "train/muon_lr": rec["muon_lr"],
                 "train/grad_norm": rec["grad_norm"],
                 "train/param_norm": rec["param_norm"],
                 "train/tok_per_s": rec["tok_per_s"],
