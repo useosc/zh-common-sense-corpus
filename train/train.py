@@ -172,6 +172,8 @@ def main() -> None:
     cfg.setdefault("seed", 1337)
     cfg.setdefault("num_workers", 0)
     cfg.setdefault("optimizer", "adamw")
+    cfg.setdefault("muon_lr", 0.02)
+    cfg.setdefault("muon_momentum", 0.95)
     cfg.setdefault("compile", False)
     cfg.setdefault("fused_rms", False)
     cfg.setdefault("grad_checkpoint", False)
@@ -246,6 +248,11 @@ def main() -> None:
         from optim import Lion
         opt = Lion(model.parameters(), lr=cfg["lr"], betas=(cfg["beta1"], cfg["beta2"]),
                    weight_decay=cfg["weight_decay"])
+    elif cfg["optimizer"] == "muon":
+        from optim import Hybrid
+        opt = Hybrid(model.named_parameters(), muon_lr=cfg["muon_lr"], adam_lr=cfg["lr"],
+                     momentum=cfg["muon_momentum"], weight_decay=0.0,
+                     betas=(cfg["beta1"], cfg["beta2"]))
     else:
         opt = torch.optim.AdamW(
             model.parameters(), lr=cfg["lr"], betas=(cfg["beta1"], cfg["beta2"]),
@@ -337,8 +344,15 @@ def main() -> None:
     for step in range(start_step, cfg["max_steps"]):
         last_step = step + 1
         lr = get_lr(step, cfg)
-        for g in opt.param_groups:
-            g["lr"] = lr
+        if cfg["optimizer"] == "muon":
+            scale = lr / cfg["lr"]
+            for g in opt.muon.param_groups:
+                g["lr"] = cfg["muon_lr"] * scale
+            for g in opt.adam.param_groups:
+                g["lr"] = cfg["lr"] * scale
+        else:
+            for g in opt.param_groups:
+                g["lr"] = lr
 
         opt.zero_grad(set_to_none=True)
         total_loss = 0.0
