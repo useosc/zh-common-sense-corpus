@@ -50,6 +50,16 @@ def get_lr(step: int, cfg: dict) -> float:
     warmup = cfg["warmup_steps"]
     if step < warmup:
         return cfg["lr"] * (step + 1) / warmup
+    if cfg.get("lr_schedule") == "wsd":
+        stable_end = int(cfg.get("stable_steps", cfg["max_steps"]))
+        decay_end = int(cfg.get("decay_end", cfg["max_steps"]))
+        if step < stable_end:
+            return cfg["lr"]
+        if step >= decay_end:
+            return cfg["min_lr"]
+        ratio = (step - stable_end) / max(1, decay_end - stable_end)
+        coeff = 0.5 * (1 + math.cos(math.pi * ratio))
+        return cfg["min_lr"] + coeff * (cfg["lr"] - cfg["min_lr"])
     if step >= cfg["max_steps"]:
         return cfg["min_lr"]
     ratio = (step - warmup) / max(1, cfg["max_steps"] - warmup)
