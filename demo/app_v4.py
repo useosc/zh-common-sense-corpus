@@ -19,7 +19,7 @@ from model import build_model  # noqa: E402
 from model.base import ModelConfig  # noqa: E402
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-CKPT = os.path.join(ROOT, "checkpoints/cloud_4090d/best_196000.pt")
+CKPT = os.path.join(ROOT, "checkpoints/cloud_4090d/sft_1b_best.pt")
 TOK = os.path.join(ROOT, "tokenizer/v4/tokenizer.json")
 
 app = Flask(__name__)
@@ -104,8 +104,15 @@ def gen_stream():
     q = b.get("q", "")
     n = int(b.get("n", 80))
     temp = float(b.get("temp", 0.8))
-    ids = tok.encode(q, add_special_tokens=False).ids or [0]
+    mode = b.get("mode", "chat")
+    if mode == "chat":
+        prompt = f"<|im_start|>user\n{q}\n<|im_end|><|im_start|>assistant\n"
+    else:
+        prompt = q
+    ids = tok.encode(prompt, add_special_tokens=False).ids or [0]
     eos = tok.token_to_id("<|endoftext|>")
+    im_end = tok.token_to_id("<|im_end|>")
+    stops = {eos} | ({im_end} if im_end is not None else set())
 
     def sse(obj):
         return "data: " + json.dumps(obj, ensure_ascii=False) + "\n\n"
@@ -118,6 +125,8 @@ def gen_stream():
             yield sse({"delta": "", "tok_s": 0})
             return
         for tid in gen:
+            if im_end is not None and tid == im_end:
+                break
             buf.append(tid)
             full = tok.decode(buf, skip_special_tokens=True)
             if full.endswith("\ufffd"):
