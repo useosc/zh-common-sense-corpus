@@ -23,6 +23,14 @@ from model.base import ModelConfig  # noqa: E402
 from swan import Swan  # noqa: E402
 from exp import write as write_experiment  # noqa: E402
 
+# load .env so SwanLab / API keys work when launched from a bare shell
+_env = os.path.join(ROOT, ".env")
+if os.path.exists(_env):
+    for _line in open(_env, encoding="utf-8"):
+        if "=" in _line and not _line.strip().startswith("#"):
+            _k, _v = _line.strip().split("=", 1)
+            os.environ.setdefault(_k, _v)
+
 
 def build_example(tok, msgs, max_len):
     ids, labels = [], []
