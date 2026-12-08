@@ -132,7 +132,8 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--max-len", type=int, default=512)
     ap.add_argument("--max-minutes", type=float, default=0)
-    ap.add_argument("--save-interval", type=int, default=1000)
+    ap.add_argument("--save-interval", type=int, default=500)
+    ap.add_argument("--save-optimizer", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16", "fp16"])
     args = ap.parse_args()
@@ -241,14 +242,15 @@ def main():
                     torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__,
                                 "step": step, "val_loss": v}, os.path.join(args.out, "best.pt"))
             if step % args.save_interval == 0:
-                torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(),
-                            "model_cfg": mcfg.__dict__, "step": step},
-                           os.path.join(args.out, "last.pt"))
+                payload = {"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step}
+                if args.save_optimizer:
+                    payload["optimizer"] = opt.state_dict()
+                torch.save(payload, os.path.join(args.out, "last.pt"))
                 os.makedirs(os.path.join(args.out, "archive"), exist_ok=True)
                 torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step},
                            os.path.join(args.out, "archive", f"step_{step:06d}.pt"))
                 arch = sorted(glob.glob(os.path.join(args.out, "archive", "step_*.pt")))
-                for f in arch[:-3]:
+                for f in arch[:-1]:
                     try:
                         os.remove(f)
                     except OSError:
