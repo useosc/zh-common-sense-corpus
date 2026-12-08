@@ -19,6 +19,7 @@ sleep 30
 {PY} -u sft/train_sft.py --ckpt checkpoints/v4_1b_cloud/last.pt --data data/sft_clean \\
   --out checkpoints/sft_1b --epochs 2 --bs 4 --accum 8 --lr 1e-5 --max-len 512 --dtype bf16 \\
   > logs/sft.log 2>&1
+{PY} -u sft/upload_sft.py checkpoints/sft_1b/best.pt >> logs/sft_upload.log 2>&1
 echo SFT_DONE >> logs/sft.log
 """
 

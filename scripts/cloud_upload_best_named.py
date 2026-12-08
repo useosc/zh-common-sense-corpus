@@ -13,8 +13,8 @@ tok = [l.split("=",1)[1].strip() for l in open("/root/autodl-tmp/zh-common-sense
 api = HubApi(); api.login(tok)
 api.upload_file(repo_id="hellorobot/zh-common-sense-1b-checkpoints",
                 path_or_fileobj="/root/autodl-tmp/zh-common-sense-corpus/checkpoints/v4_1b_cloud/best.pt",
-                path_in_repo="best_193000.pt", repo_type="dataset")
-print("UPLOADED_193000")
+                path_in_repo="best_196000.pt", repo_type="dataset")
+print("UPLOADED_196000")
 '''
 
 
