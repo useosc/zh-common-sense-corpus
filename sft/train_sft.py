@@ -150,7 +150,13 @@ def main():
     random.shuffle(train_rows)
     print(f"train={len(train_rows)} val={len(val_rows)}")
 
-    swan = Swan("zh-common-sense", "sft-v3", {"ckpt": args.ckpt, "lr": args.lr})
+    from swan import Swan, make_run_name
+    n_params = sum(p.numel() for p in model.parameters())
+    run_name = make_run_name("sft", f"{n_params/1e9:.2f}B", f"{len(train_rows)}s",
+                             f"ep{args.epochs}-lr{args.lr:g}")
+    swan = Swan("zh-common-sense", run_name,
+                {"stage": "sft", "ckpt": args.ckpt, "lr": args.lr, "epochs": args.epochs,
+                 "bs": args.bs, "accum": args.accum, "max_len": args.max_len})
     sft_cfg = {"run_name": "v3-sft", "data_dir": args.data, "_config_path": args.ckpt}
     os.makedirs(args.out, exist_ok=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.01, fused=True)

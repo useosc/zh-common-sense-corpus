@@ -14,6 +14,17 @@ import signal
 import threading
 
 
+def make_run_name(stage: str, model: str, data: str, extra: str = "") -> str:
+    """Human-readable, sortable run name: stage-model-data-extra-YYYYmmdd-HHMM."""
+    import time
+    ts = time.strftime("%Y%m%d-%H%M")
+    parts = [stage, model, data]
+    if extra:
+        parts.append(extra)
+    parts.append(ts)
+    return "-".join(p.replace(" ", "") for p in parts if p)
+
+
 class Swan:
     def __init__(self, project: str, run: str, config: dict | None = None):
         self.ok = False

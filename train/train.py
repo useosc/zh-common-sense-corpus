@@ -243,7 +243,11 @@ def main() -> None:
                           x, use_reentrant=False, preserve_rng_state=False)
             return x, []
         model._run_blocks = types.MethodType(_run_blocks, model)
-    run_id = f"{cfg.get('run_name', 'run')}-{time.strftime('%m%d-%H%M')}"
+    from swan import make_run_name
+    _data = os.path.basename(os.path.normpath(cfg["data_dir"]))
+    run_id = cfg.get("run_name") or make_run_name(
+        "pretrain", f"{n_all/1e9:.2f}B", _data,
+        f"{cfg['optimizer']}-lr{cfg['lr']:g}")
     swan = Swan("zh-common-sense", run_id, {"model": mcfg.__dict__, "train": cfg})
     n_all = count_params(model)
     n_nonemb = count_params(model, non_embedding=True)
