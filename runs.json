@@ -1,0 +1,1582 @@
+{
+  "ok": true,
+  "errmsg": "",
+  "data": {
+    "page": 1,
+    "size": 10,
+    "total": 110,
+    "pages": 11,
+    "list": [
+      {
+        "created_at": "2026-12-08T16:03:53.142Z",
+        "description": null,
+        "finished_at": null,
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "sft-0.84B-92362s-ep2-lr1e-05-20261209-0003",
+        "profile": {
+          "config": {
+            "bs": {
+              "desc": "",
+              "sort": 4,
+              "value": 4
+            },
+            "lr": {
+              "desc": "",
+              "sort": 2,
+              "value": 0.00001
+            },
+            "ckpt": {
+              "desc": "",
+              "sort": 1,
+              "value": "checkpoints/v4_1b_cloud/last.pt"
+            },
+            "accum": {
+              "desc": "",
+              "sort": 5,
+              "value": 8
+            },
+            "stage": {
+              "desc": "",
+              "sort": 0,
+              "value": "sft"
+            },
+            "epochs": {
+              "desc": "",
+              "sort": 3,
+              "value": 2
+            },
+            "max_len": {
+              "desc": "",
+              "sort": 6,
+              "value": 512
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 109324,
+              "command": "/root/miniconda3/envs/t25/bin/python -u sft/train_sft.py --ckpt checkpoints/v4_1b_cloud/last.pt --data data/sft_clean --out checkpoints/sft_1b --epochs 2 --bs 4 --accum 8 --lr 1e-5 --max-len 512 --dtype bf16",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261209_000352-62sew4vi",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npyarrow==26.0.1\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "99ryaptve1hxanijv0s7s",
+        "show": true,
+        "state": "RUNNING",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/62sew4vi/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-08T13:45:12.230Z",
+        "description": null,
+        "finished_at": "2026-12-08T15:46:19.873Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1208-2145",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.000025,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 2.5e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "decay_end": 200400,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 200400,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "lr_schedule": "wsd",
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "stable_steps": 196000,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 104805,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 120",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261208_214512-x41zoz9z",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npyarrow==26.0.1\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "xw182484v456cu3z0i0t5",
+        "show": true,
+        "state": "FINISHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/x41zoz9z/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-08T08:22:53.911Z",
+        "description": null,
+        "finished_at": "2026-12-08T13:23:54.975Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1208-1622",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.000025,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 2.5e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "decay_end": 200400,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 200400,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "lr_schedule": "wsd",
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "stable_steps": 196000,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 95263,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 300",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261208_162253-z43w3ybj",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "3pybnxh4oacdr29hx9yt9",
+        "show": true,
+        "state": "FINISHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/z43w3ybj/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-07T07:56:14.875Z",
+        "description": null,
+        "finished_at": "2026-12-08T07:57:22.420Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-1556",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.000025,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 2.5e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "decay_end": 200400,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 200400,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "lr_schedule": "wsd",
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "stable_steps": 196000,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 59011,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_155614-m17ktksx",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "2vitu5nvl5zg959v0tp0c",
+        "show": true,
+        "state": "FINISHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/m17ktksx/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-07T06:08:29.392Z",
+        "description": null,
+        "finished_at": "2026-12-07T08:16:51.755Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-1408",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 200400,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 55999,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_140829-lfcm83ei",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "eednueomkr3brprr8j9ok",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/lfcm83ei/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-07T02:39:58.665Z",
+        "description": null,
+        "finished_at": "2026-12-07T07:13:22.945Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-1039",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 252000,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 50481,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_103958-2lnvzxwn",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "7osdh49hbqtmkpcvmqx7j",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/2lnvzxwn/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-07T01:58:51.422Z",
+        "description": null,
+        "finished_at": "2026-12-07T02:43:18.280Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-0958",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "muon_lr": 0.005,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 252000,
+                "optimizer": "muon",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 7,
+                "grad_accum": 68,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_muon.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 188300,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "muon_warmup_steps": 100,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 49008,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_muon.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_095851-ru8vylof",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "5p0ium6ctzn0ms7bp3zrt",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/ru8vylof/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-07T01:49:32.016Z",
+        "description": null,
+        "finished_at": "2026-12-07T02:18:09.840Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-0949",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "muon_lr": 0.02,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 252000,
+                "optimizer": "muon",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 7,
+                "grad_accum": 68,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_muon.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 188300,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "muon_momentum": 0.95,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 48171,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_muon.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_094931-yxcg6buo",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "j4smci9plggnbf1u4cgbn",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/yxcg6buo/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-06T16:01:26.726Z",
+        "description": null,
+        "finished_at": "2026-12-07T01:58:53.429Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1207-0001",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 252000,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 33378,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261207_000126-yzljktc4",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "08dmvn7dtwebshz4zh8y1",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/yzljktc4/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      },
+      {
+        "created_at": "2026-12-06T13:03:21.059Z",
+        "description": null,
+        "finished_at": "2026-12-06T15:19:17.732Z",
+        "group": null,
+        "job_type": null,
+        "labels": [],
+        "name": "v4-1b-cloud-4090d-1206-2103",
+        "profile": {
+          "config": {
+            "model": {
+              "desc": "",
+              "sort": 0,
+              "value": {
+                "arch": "dense",
+                "top_k": 2,
+                "d_model": 1536,
+                "dropout": 0,
+                "n_heads": 16,
+                "n_loops": 4,
+                "n_layers": 32,
+                "norm_eps": 0.00001,
+                "n_experts": 4,
+                "ffn_hidden": 4096,
+                "n_kv_heads": 4,
+                "rope_theta": 10000,
+                "vocab_size": 32768,
+                "max_seq_len": 512,
+                "tie_embeddings": true,
+                "aux_loss_weight": 0.01,
+                "n_unique_layers": 2
+              }
+            },
+            "train": {
+              "desc": "",
+              "sort": 1,
+              "value": {
+                "lr": 0.00003,
+                "seed": 2030,
+                "beta1": 0.9,
+                "beta2": 0.95,
+                "min_lr": 3e-6,
+                "compile": true,
+                "out_dir": "checkpoints/v4_1b_cloud",
+                "data_dir": "data/processed/v4",
+                "run_name": "v4-1b-cloud-4090d",
+                "block_mix": 4,
+                "fused_rms": true,
+                "grad_clip": 1,
+                "max_steps": 252000,
+                "optimizer": "adamw",
+                "_data_meta": {
+                  "dtype": "uint16",
+                  "shards": 27,
+                  "tokenizer": "tokenizer/artifacts/tokenizer.json",
+                  "tokens_val": 281510901,
+                  "vocab_size": 32768,
+                  "tokens_train": 28183728094,
+                  "tokenizer_sha256": "12e21c4955c337776f534aad7332dc3bf0264d1fe512581a85f32faf996e5889"
+                },
+                "batch_size": 6,
+                "grad_accum": 80,
+                "sdpa_flash": true,
+                "doc_shuffle": true,
+                "num_workers": 0,
+                "peak_tflops": 165,
+                "_config_path": "configs/cloud_4090d_24g_adamw.toml",
+                "archive_keep": 1,
+                "block_tokens": 8000000,
+                "compile_mode": "",
+                "eval_batches": 32,
+                "log_interval": 5,
+                "warmup_steps": 184100,
+                "weight_decay": 0.01,
+                "block_shuffle": true,
+                "eval_interval": 100,
+                "save_interval": 100,
+                "weights_dtype": "bf16",
+                "save_optimizer": false,
+                "skip_grad_norm": 5000,
+                "grad_checkpoint": false,
+                "archive_interval": 5000,
+                "skip_loss_factor": 0,
+                "best_save_interval": 100,
+                "param_norm_interval": 100,
+                "skip_grad_norm_late": 1000,
+                "skip_grad_norm_after": 1000
+              }
+            }
+          },
+          "metadata": {
+            "git": {
+              "branch": "main",
+              "commit": "cd5780bb9f00a7708daf19f8afd62a925ca4dcbf",
+              "remote_url": "https://github.com/useosc/zh-common-sense-corpus"
+            },
+            "runtime": {
+              "os": "Linux-5.15.0-78-generic-x86_64-with-glibc2.31",
+              "cwd": "/root/autodl-tmp/zh-common-sense-corpus",
+              "pid": 28543,
+              "command": "/root/miniconda3/envs/t25/bin/python -u train/train.py --config configs/cloud_4090d_24g_adamw.toml --resume --max-minutes 1440",
+              "hostname": "autodl-pro-796460262b21",
+              "os_pretty": "Ubuntu 20.04.5 LTS",
+              "python_verbose": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+              "python_version": "3.11.18",
+              "python_executable": "/root/miniconda3/envs/t25/bin/python"
+            },
+            "swanlab": {
+              "run_dir": "/root/autodl-tmp/zh-common-sense-corpus/swanlog/run-20261206_210320-2zb539kk",
+              "version": "0.10.6"
+            },
+            "_version": 2,
+            "hardware": {
+              "cpu": {
+                "brand": "Intel(R) Xeon(R) Platinum 8352V CPU @ 2.10GHz",
+                "logical_count": 128,
+                "physical_count": 64
+              },
+              "memory": {
+                "total": 503,
+                "total_unit": "GB"
+              },
+              "accelerators": [
+                {
+                  "vendor": "nvidia",
+                  "devices": [
+                    {
+                      "name": "NVIDIA GeForce RTX 4090 D",
+                      "index": 0,
+                      "memory": 24,
+                      "memory_unit": "GB"
+                    }
+                  ],
+                  "version": "580.105.08",
+                  "cann_version": null,
+                  "cuda_version": "13.0"
+                }
+              ],
+              "apple_silicon": null
+            }
+          },
+          "requirements": "annotated-types==0.8.0\nanyio==4.16.0\ncertifi==2026.11.20\ncffi==2.1.1\ncharset-normalizer==3.5.3\nclick==8.5.1\ncryptography==51.0.1\nfilelock==4.3.2\nfsspec==2026.9.0\nh11==0.16.0\nhf-xet==1.8.0\nhttpcore2==2.18.0\nhttpx2==2.18.0\nhuggingface_hub==2.6.0\nidna==3.21\nJinja2==3.1.6\nmarkdown-it-py==4.3.0\nMarkupSafe==3.0.4\nmdurl==0.1.2\nmodelscope==1.40.3\nmodelscope-hub==0.7.3\nmpmath==1.3.0\nnetworkx==3.6.1\nnumpy==2.4.6\nnvidia-cublas-cu12==12.4.5.8\nnvidia-cuda-cupti-cu12==12.4.127\nnvidia-cuda-nvrtc-cu12==12.4.127\nnvidia-cuda-runtime-cu12==12.4.127\nnvidia-cudnn-cu12==9.1.0.70\nnvidia-cufft-cu12==11.2.1.3\nnvidia-curand-cu12==10.3.5.147\nnvidia-cusolver-cu12==11.6.1.9\nnvidia-cusparse-cu12==12.3.1.170\nnvidia-ml-py==13.615.71\nnvidia-nccl-cu12==2.21.5\nnvidia-nvjitlink-cu12==12.4.127\nnvidia-nvtx-cu12==12.4.127\norjson==3.13.0\npackaging==26.3\npip==26.2.2\nplatformdirs==4.14.9\nprettytable==3.19.0\nprotobuf==6.33.6\npsutil==7.2.2\npwinput==1.0.3\npycparser==3.12\npydantic==2.14.4\npydantic_core==2.50.5\npydantic-settings==2.16.4\npyecharts==2.1.0\nPygments==2.21.0\npyroaring==1.0.3\npython-dotenv==1.2.4\nPyYAML==6.0.4\nrequests==2.34.2\nrich==15.0.0\nsetuptools==84.2.1\nsimplejson==4.3.0\nswanlab==0.10.6\nsympy==1.13.1\ntokenizers==0.23.3\ntorch==2.5.1\ntqdm==4.70.1\ntriton==3.1.0\ntruststore==0.10.5\ntyping_extensions==4.16.0\ntyping-inspection==0.4.5\nurllib3==2.8.0\nwatchdog==7.1.1\nwcwidth==0.9.6\nwheel==0.48.0\nwrapt==2.5.2\n",
+          "conda": null
+        },
+        "project_id": "5khn1lxgcdw90avzzj6r7",
+        "root_exp_id": null,
+        "root_pro_id": null,
+        "run_id": "nk9miv06xyy76coz71i3x",
+        "show": true,
+        "state": "CRASHED",
+        "type": "CHAPTER",
+        "url": "https://swanlab.cn/@hellorobot/zh-common-sense/runs/2zb539kk/chart",
+        "user": {
+          "username": "hellorobot",
+          "name": "hellorobot",
+          "avatar": "https://swanlab-beta-public-1301372061.cos.ap-nanjing.myqcloud.com/avatars/yhx3s6cquvnn7pjodohx8iy0arwd40ip",
+          "status": "ENABLED"
+        }
+      }
+    ]
+  }
+}

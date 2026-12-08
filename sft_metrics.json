@@ -1,0 +1,315 @@
+{
+  "ok": true,
+  "errmsg": "",
+  "data": {
+    "keys": [
+      "train/loss",
+      "train/lr"
+    ],
+    "metricType": "SCALAR",
+    "projectId": "5khn1lxgcdw90avzzj6r7",
+    "experimentId": "99ryaptve1hxanijv0s7s",
+    "list": [
+      {
+        "key": "train/loss",
+        "metrics": [
+          {
+            "index": 20,
+            "data": 4.6556999999999995,
+            "timestamp": 1796745857124
+          },
+          {
+            "index": 40,
+            "data": 4.5789,
+            "timestamp": 1796745879103
+          },
+          {
+            "index": 60,
+            "data": 4.7714,
+            "timestamp": 1796745900711
+          },
+          {
+            "index": 80,
+            "data": 4.7809,
+            "timestamp": 1796745922438
+          },
+          {
+            "index": 100,
+            "data": 4.157,
+            "timestamp": 1796745944364
+          },
+          {
+            "index": 120,
+            "data": 3.773,
+            "timestamp": 1796745966440
+          },
+          {
+            "index": 140,
+            "data": 3.8401,
+            "timestamp": 1796745988023
+          },
+          {
+            "index": 160,
+            "data": 4.0199,
+            "timestamp": 1796746009604
+          },
+          {
+            "index": 180,
+            "data": 3.8588,
+            "timestamp": 1796746031313
+          },
+          {
+            "index": 200,
+            "data": 3.4368,
+            "timestamp": 1796746052721
+          },
+          {
+            "index": 220,
+            "data": 3.7251,
+            "timestamp": 1796746073542
+          },
+          {
+            "index": 240,
+            "data": 3.5124,
+            "timestamp": 1796746095059
+          },
+          {
+            "index": 260,
+            "data": 3.8036,
+            "timestamp": 1796746114876
+          },
+          {
+            "index": 280,
+            "data": 3.9787,
+            "timestamp": 1796746136938
+          },
+          {
+            "index": 300,
+            "data": 3.9084,
+            "timestamp": 1796746158251
+          },
+          {
+            "index": 320,
+            "data": 3.4352,
+            "timestamp": 1796746179960
+          },
+          {
+            "index": 340,
+            "data": 4.16,
+            "timestamp": 1796746201548
+          },
+          {
+            "index": 360,
+            "data": 3.25,
+            "timestamp": 1796746223105
+          },
+          {
+            "index": 380,
+            "data": 3.6259,
+            "timestamp": 1796746244550
+          },
+          {
+            "index": 400,
+            "data": 3.9784,
+            "timestamp": 1796746266089
+          },
+          {
+            "index": 420,
+            "data": 3.7274000000000003,
+            "timestamp": 1796746288208
+          },
+          {
+            "index": 440,
+            "data": 4.0573,
+            "timestamp": 1796746309876
+          },
+          {
+            "index": 460,
+            "data": 3.9497999999999998,
+            "timestamp": 1796746331429
+          },
+          {
+            "index": 480,
+            "data": 3.8561,
+            "timestamp": 1796746353291
+          }
+        ],
+        "min": {
+          "index": 360,
+          "data": 3.25,
+          "timestamp": 1796746223105
+        },
+        "max": {
+          "index": 80,
+          "data": 4.7809,
+          "timestamp": 1796745922438
+        },
+        "avg": {
+          "index": 0,
+          "data": 3.9517,
+          "timestamp": 0
+        },
+        "median": {
+          "index": 0,
+          "data": 3.8836,
+          "timestamp": 0
+        },
+        "latest": {
+          "index": 480,
+          "data": 3.8561,
+          "timestamp": 1796746353291
+        }
+      },
+      {
+        "key": "train/lr",
+        "metrics": [
+          {
+            "index": 20,
+            "data": 1.05e-6,
+            "timestamp": 1796745857124
+          },
+          {
+            "index": 40,
+            "data": 2.05e-6,
+            "timestamp": 1796745879103
+          },
+          {
+            "index": 60,
+            "data": 3.0499999999999996e-6,
+            "timestamp": 1796745900711
+          },
+          {
+            "index": 80,
+            "data": 4.049999999999999e-6,
+            "timestamp": 1796745922438
+          },
+          {
+            "index": 100,
+            "data": 5.05e-6,
+            "timestamp": 1796745944364
+          },
+          {
+            "index": 120,
+            "data": 6.05e-6,
+            "timestamp": 1796745966440
+          },
+          {
+            "index": 140,
+            "data": 7.049999999999999e-6,
+            "timestamp": 1796745988023
+          },
+          {
+            "index": 160,
+            "data": 8.050000000000001e-6,
+            "timestamp": 1796746009604
+          },
+          {
+            "index": 180,
+            "data": 9.05e-6,
+            "timestamp": 1796746031313
+          },
+          {
+            "index": 200,
+            "data": 0.00001,
+            "timestamp": 1796746052721
+          },
+          {
+            "index": 220,
+            "data": 0.00001,
+            "timestamp": 1796746073542
+          },
+          {
+            "index": 240,
+            "data": 0.00001,
+            "timestamp": 1796746095059
+          },
+          {
+            "index": 260,
+            "data": 0.00001,
+            "timestamp": 1796746114876
+          },
+          {
+            "index": 280,
+            "data": 0.00001,
+            "timestamp": 1796746136938
+          },
+          {
+            "index": 300,
+            "data": 9.99e-6,
+            "timestamp": 1796746158251
+          },
+          {
+            "index": 320,
+            "data": 9.99e-6,
+            "timestamp": 1796746179960
+          },
+          {
+            "index": 340,
+            "data": 9.99e-6,
+            "timestamp": 1796746201548
+          },
+          {
+            "index": 360,
+            "data": 9.98e-6,
+            "timestamp": 1796746223105
+          },
+          {
+            "index": 380,
+            "data": 9.98e-6,
+            "timestamp": 1796746244550
+          },
+          {
+            "index": 400,
+            "data": 9.97e-6,
+            "timestamp": 1796746266089
+          },
+          {
+            "index": 420,
+            "data": 9.960000000000001e-6,
+            "timestamp": 1796746288208
+          },
+          {
+            "index": 440,
+            "data": 9.960000000000001e-6,
+            "timestamp": 1796746309876
+          },
+          {
+            "index": 460,
+            "data": 9.95e-6,
+            "timestamp": 1796746331429
+          },
+          {
+            "index": 480,
+            "data": 9.94e-6,
+            "timestamp": 1796746353291
+          }
+        ],
+        "min": {
+          "index": 20,
+          "data": 1.05e-6,
+          "timestamp": 1796745857124
+        },
+        "max": {
+          "index": 200,
+          "data": 0.00001,
+          "timestamp": 1796746052721
+        },
+        "avg": {
+          "index": 0,
+          "data": 8.131666666666667e-6,
+          "timestamp": 0
+        },
+        "median": {
+          "index": 0,
+          "data": 9.960000000000001e-6,
+          "timestamp": 0
+        },
+        "latest": {
+          "index": 480,
+          "data": 9.94e-6,
+          "timestamp": 1796746353291
+        }
+      }
+    ]
+  }
+}
