@@ -1,0 +1,20 @@
+{
+  "data\\sft_src\\train-00000.parquet": {
+    "total": 68276,
+    "too_long": 38749,
+    "dup": 0,
+    "short": 0
+  },
+  "data\\sft_src\\train-00001.parquet": {
+    "total": 83554,
+    "too_long": 21131,
+    "dup": 0,
+    "short": 0
+  },
+  "data\\sft_src\\val-00000.parquet": {
+    "total": 1393,
+    "too_long": 793,
+    "dup": 0,
+    "short": 0
+  }
+}
