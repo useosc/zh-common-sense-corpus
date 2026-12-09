@@ -41,6 +41,8 @@ input[type=range]{accent-color:var(--accent)}
 .presets button{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
   padding:7px 10px;border-radius:8px;cursor:pointer;font-size:12px}
 .presets button:hover{border-color:#33506e}
+.switch{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px;color:var(--muted);cursor:pointer}
+.switch input{accent-color:var(--accent);width:14px;height:14px}
 .info-box{font-size:12px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);
   border-radius:10px;padding:10px;white-space:pre-wrap;font-family:var(--mono)}
 

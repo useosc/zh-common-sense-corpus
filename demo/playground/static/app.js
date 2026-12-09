@@ -113,7 +113,12 @@ async function sendChat() {
   const q = $("#input").value.trim();
   if (!q) return;
   const model = state.mode === "base" ? "base" : ($("#chatModel").value || "sft5");
-  if (!state.meta.loaded.includes(model)) return toast(`请先加载 ${model} 模型`);
+  if (!state.meta.loaded.includes(model)) {
+    toast(`首次使用，加载 ${model} …`);
+    const r = await api("/api/load", { name: model });
+    if (!r.ok) return toast("加载失败：" + r.err, 5000);
+    await refreshMeta();
+  }
   state.busy = true;
   $("#sendBtn").disabled = true;
   $("#stopBtn").classList.remove("hidden");
@@ -121,12 +126,13 @@ async function sendChat() {
   addMsg("user", q);
   const bot = addMsg("bot", "▌", `<span class="tag">${model}</span>生成中…`);
   state.abort = new AbortController();
-  const history = state.mode === "chat" ? state.history.slice(-4) : [];
+  const keep = !$("#noHistory").checked;
+  const history = state.mode === "chat" && keep ? state.history.slice(-4) : [];
   const text = await streamGen({
     model, mode: state.mode, prompt: q, history,
     el: bot.body, metaEl: bot.metaEl, signal: state.abort.signal,
   });
-  if (state.mode === "chat") {
+  if (state.mode === "chat" && keep) {
     state.history.push({ role: "user", content: q }, { role: "assistant", content: text });
   }
   state.busy = false;
