@@ -40,6 +40,12 @@ MODELS = {
         "path": "checkpoints/cloud_4090d/sft_1b_best.pt",
         "kind": "chat",
     },
+    "sft4": {
+        "label": "SFT v4 (identity 2%)",
+        "desc": "mid 起点 + 8,978 条，6 epoch lr5e-5（val 3.4974，早停）",
+        "path": "checkpoints/cloud_4090d/sft_v4_best.pt",
+        "kind": "chat",
+    },
     "sft3": {
         "label": "SFT v3 (lr 5e-5)",
         "desc": "mid 起点 + 8,887 条，6 epoch lr5e-5（val 3.4931，早停）",
