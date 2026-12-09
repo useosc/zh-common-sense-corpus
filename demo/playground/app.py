@@ -40,6 +40,12 @@ MODELS = {
         "path": "checkpoints/cloud_4090d/sft_1b_best.pt",
         "kind": "chat",
     },
+    "sft2": {
+        "label": "SFT v2 (mid+cqia)",
+        "desc": "mid 起点 + 8,887 条单源数据 3 epoch（val 3.6206）",
+        "path": "checkpoints/cloud_4090d/sft_v2_best.pt",
+        "kind": "chat",
+    },
 }
 
 _state = {"lm": {}, "lock": threading.Lock(), "meta": {}}
