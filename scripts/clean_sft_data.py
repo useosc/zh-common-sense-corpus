@@ -10,7 +10,7 @@ import pandas as pd
 SRC = os.path.join("data", "sft_src")
 DST = os.path.join("data", "sft_clean")
 MAX_CHARS = 340      # roughly 512 tokens for Chinese
-MIN_ANSWER = 8
+MIN_ANSWER = 2
 # drop samples where the assistant claims to be a specific model/vendor: keep
 # our custom identity dataset the only source of self-identification
 CONFLICT = re.compile(
