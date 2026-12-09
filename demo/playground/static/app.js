@@ -19,8 +19,6 @@ async function refreshMeta() {
   const m = state.meta;
   $("#vocabBadge").textContent = `vocab ${m.vocab}`;
   $("#gpuBadge").textContent = `GPU ${m.gpu.free_gb}/${m.gpu.total_gb} GB`;
-  const cards = $("#modelCards");
-  cards.innerHTML = "";
   const sel = $("#chatModel");
   const prev = sel.value;
   sel.innerHTML = "";
@@ -33,30 +31,19 @@ async function refreshMeta() {
   }
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   else if ([...sel.options].some(o => o.value === "sft5")) sel.value = "sft5";
-  for (const [key, info] of Object.entries(m.models)) {
-    const loaded = m.loaded.includes(key);
-    const el = document.createElement("div");
-    el.className = "mcard" + (loaded ? " loaded" : "");
-    el.dataset.key = key;
-    el.innerHTML = `<span class="dot"></span><div><div class="name">${info.label}</div>
-      <div class="desc">${info.desc}</div></div>`;
-    el.onclick = async () => {
-      if (!info.available) return toast("权重文件不存在：" + info.path);
-      if (loaded) return toast(`${info.label} 已加载`);
-      toast(`加载 ${info.label} …`);
-      const r = await api("/api/load", { name: key });
-      if (!r.ok) return toast("加载失败：" + r.err, 5000);
-      toast(`${info.label} 已加载 (step ${r.meta.step}, val ${fmtVal(r.meta.val)})`);
-      refreshMeta();
-    };
-    cards.appendChild(el);
-  }
+  const cur = sel.value;
+  const curLoaded = m.loaded.includes(cur);
+  const ls = $("#loadState");
+  ls.textContent = curLoaded ? "已加载" : "未加载（发送时自动加载）";
+  ls.className = "loadstate" + (curLoaded ? " on" : "");
   const lm = m.loaded_meta;
   $("#modelInfo").textContent = Object.keys(lm).length
     ? Object.values(lm).map(x => `${x.name}: step ${x.step} · val ${fmtVal(x.val)} · ${x.params_m}M · ${x.dtype}`).join("\n")
-    : "未加载模型，点击上方卡片加载（约 10–40 秒）";
+    : "未加载模型";
   $("#specials").textContent = `特殊 token: im_start=${m.special.im_start} im_end=${m.special.im_end} eos=${m.special.eos} · 上下文 ${m.maxlen}`;
 }
+
+$("#chatModel").addEventListener("change", () => refreshMeta());
 
 function addMsg(role, content, meta) {
   const el = document.createElement("div");
