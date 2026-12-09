@@ -11,6 +11,7 @@ tie_embeddings = true
 rope_theta = 10000.0
 
 [train]
+stage = "mid"
 data_dir = "data/processed/mid"
 out_dir = "checkpoints/mid_1b"
 batch_size = 6
@@ -36,7 +37,7 @@ archive_keep = 1
 save_optimizer = false
 save_dtype = "bf16"
 seed = 2030
-run_name = "v4-1b-mid"
+run_name = ""
 optimizer = "adamw"
 compile = true
 fused_rms = true

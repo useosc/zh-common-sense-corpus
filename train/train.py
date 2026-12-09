@@ -250,7 +250,7 @@ def main() -> None:
     from swan import make_run_name
     _data = os.path.basename(os.path.normpath(cfg["data_dir"]))
     run_id = cfg.get("run_name") or make_run_name(
-        "pretrain", f"{n_all/1e9:.2f}B", _data,
+        cfg.get("stage", "pretrain"), f"{n_all/1e9:.2f}B", _data,
         f"{cfg['optimizer']}-lr{cfg['lr']:g}")
     swan = Swan("zh-common-sense", run_id, {"model": mcfg.__dict__, "train": cfg})
     n_all = count_params(model)
