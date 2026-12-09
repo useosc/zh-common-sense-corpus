@@ -264,3 +264,17 @@ AutoDL 实例访问 `huggingface.co` 被墙，HF 上传不可用；ModelScope �
 
 - 本地按 `save_interval` 存 last、按 `archive_interval` 存快照，最多留 10 个
 - 本地不再上传（避免慢上行浪费时间），云端负责归档
+
+
+## 18. 阶段产物上传规范（2026-12-09）
+
+每个训练阶段结束都必须上传产物，避免“白训”：
+
+| 阶段 | 上传仓库 | 文件 |
+|---|---|---|
+| 预训练 | `zh-common-sense-1b-checkpoints` | `pretrain_best_XXXXXX_fp32.pt`（续训用）+ `best_XXXXXX.pt`（bf16 推理） |
+| mid | `zh-common-sense-1b-mid` | `mid_best.pt` |
+| SFT | `zh-common-sense-1b-sft` | `sft_1b_best.pt` |
+
+统一脚本：`sft/upload_stage.py --repo <repo> --file <path> --name <name>`。
+自动链 `mid_then_sft.sh` 已内置 mid 与 SFT 的上传步骤。
