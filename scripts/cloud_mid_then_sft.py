@@ -24,7 +24,7 @@ cp checkpoints/v4_1b_cloud/last.pt checkpoints/mid_1b/last.pt
 echo MID_DONE >> logs/mid_train.log
 # SFT from mid best
 {PY} -u sft/train_sft.py --ckpt checkpoints/mid_1b/best.pt --data data/sft_clean \\
-  --out checkpoints/sft_1b_v2 --epochs 3 --bs 8 --accum 8 --lr 2e-5 --max-len 512 \\
+  --out checkpoints/sft_1b_v2 --epochs 5 --bs 8 --accum 8 --lr 2e-5 --max-len 512 \\
   --dtype bf16 --save-interval 100 > logs/sft_v2.log 2>&1
 echo SFT_V2_DONE >> logs/sft_v2.log
 {PY} -u sft/upload_sft.py checkpoints/sft_1b_v2/best.pt > logs/sft_v2_upload.log 2>&1

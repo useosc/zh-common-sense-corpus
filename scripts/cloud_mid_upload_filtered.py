@@ -18,7 +18,7 @@ def main():
     c.connect(info["proxy_host"], port=info["ssh_port"], username="root",
               password=info["root_password"], timeout=30, banner_timeout=30)
     sftp = c.open_sftp()
-    src = os.path.join(ROOT, "data", "mid_clean")
+    src = os.path.join(ROOT, "data", "mid_clean3")
     for name in sorted(os.listdir(src)):
         if name.endswith(".parquet"):
             sftp.put(os.path.join(src, name), REPO + "/data/mid_src/part__" + name)
