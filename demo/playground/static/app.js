@@ -21,6 +21,18 @@ async function refreshMeta() {
   $("#gpuBadge").textContent = `GPU ${m.gpu.free_gb}/${m.gpu.total_gb} GB`;
   const cards = $("#modelCards");
   cards.innerHTML = "";
+  const sel = $("#chatModel");
+  const prev = sel.value;
+  sel.innerHTML = "";
+  for (const [key, info] of Object.entries(m.models)) {
+    if (info.kind !== "chat") continue;
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = info.label;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if ([...sel.options].some(o => o.value === "sft5")) sel.value = "sft5";
   for (const [key, info] of Object.entries(m.models)) {
     const loaded = m.loaded.includes(key);
     const el = document.createElement("div");
@@ -100,7 +112,7 @@ async function sendChat() {
   if (state.busy) return;
   const q = $("#input").value.trim();
   if (!q) return;
-  const model = state.mode === "base" ? "base" : "sft";
+  const model = state.mode === "base" ? "base" : ($("#chatModel").value || "sft5");
   if (!state.meta.loaded.includes(model)) return toast(`请先加载 ${model} 模型`);
   state.busy = true;
   $("#sendBtn").disabled = true;
@@ -109,7 +121,7 @@ async function sendChat() {
   addMsg("user", q);
   const bot = addMsg("bot", "▌", `<span class="tag">${model}</span>生成中…`);
   state.abort = new AbortController();
-  const history = state.mode === "chat" ? state.history.slice(-6) : [];
+  const history = state.mode === "chat" ? state.history.slice(-4) : [];
   const text = await streamGen({
     model, mode: state.mode, prompt: q, history,
     el: bot.body, metaEl: bot.metaEl, signal: state.abort.signal,
