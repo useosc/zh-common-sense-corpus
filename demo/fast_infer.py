@@ -128,24 +128,33 @@ class FastLM:
 
     # ---------------------------------------------------------------- stream
     @torch.inference_mode()
-    def stream(self, prompt_ids: list[int], n: int, temp: float, top_k: int, eos_id: int | None):
+    def stream(self, prompt_ids: list[int], n: int, temp: float, top_k: int,
+               eos_id: int | None, rep: float = 1.0):
         logits = self.prefill(prompt_ids).float()
-        nxt = self._pick(logits, temp, top_k)
+        recent = list(prompt_ids[-64:])
+        nxt = self._pick(logits, temp, top_k, rep, recent)
         room = self.maxlen - self.pos.item()
         for _ in range(min(n, max(room, 0))):
             tok = nxt.item()
             yield tok
             if eos_id is not None and tok == eos_id:
                 return
+            recent.append(tok)
+            if len(recent) > 64:
+                recent.pop(0)
             self.tok.copy_(nxt)
             self.graph.replay()
-            nxt = self._pick(self.logits.float(), temp, top_k)
+            nxt = self._pick(self.logits.float(), temp, top_k, rep, recent)
             self.pos.add_(1)
 
-    def _pick(self, logits, temp, top_k):
+    def _pick(self, logits, temp, top_k, rep: float = 1.0, recent: list[int] | None = None):
         logits = logits.float()
         if logits.dim() == 3:
             logits = logits[:, -1, :]
+        if rep and rep != 1.0 and recent:
+            idx = torch.tensor(sorted(set(recent)), device=logits.device)
+            vals = logits[0, idx]
+            logits[0, idx] = torch.where(vals > 0, vals / rep, vals * rep)
         if temp <= 0:
             return logits.argmax(-1, keepdim=True)
         logits = logits / temp
