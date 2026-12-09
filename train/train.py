@@ -130,8 +130,12 @@ def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfi
         print(f"disk: skip save at step {step}", flush=True)
         return
     tmp = path + ".tmp"
+    _sd = model.state_dict()
+    if cfg.get("save_dtype") == "bf16":
+        _sd = {k: (v.to(torch.bfloat16) if v.is_floating_point() else v)
+               for k, v in _sd.items()}
     payload = {
-        "model": model.state_dict(),
+        "model": _sd,
         "step": step,
         "tokens_seen": tokens_seen,
         "best_val": cfg.get("_best_val", float("inf")),
