@@ -22,6 +22,7 @@ cp checkpoints/v4_1b_cloud/last.pt checkpoints/mid_1b/last.pt
 {PY} -u train/train.py --config configs/cloud_4090d_24g_mid.toml --resume --max-minutes 600 \\
   > logs/mid_train.log 2>&1
 echo MID_DONE >> logs/mid_train.log
+{PY} -u sft/upload_stage.py --repo hellorobot/zh-common-sense-1b-mid --file checkpoints/mid_1b/best.pt --name mid_best.pt > logs/mid_upload.log 2>&1
 # SFT from mid best
 {PY} -u sft/train_sft.py --ckpt checkpoints/mid_1b/best.pt --data data/sft_clean \\
   --out checkpoints/sft_1b_v2 --epochs 5 --bs 8 --accum 8 --lr 2e-5 --max-len 512 \\
