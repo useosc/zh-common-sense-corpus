@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>常识小模型 · Playground</title>
+<link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">常</div>
+    <div>
+      <h1>常识小模型 Playground</h1>
+      <p class="sub">中文常识 · 1B · 预训练 / SFT / 分词器</p>
+    </div>
+  </div>
+  <div class="models" id="modelCards"></div>
+  <div class="sys">
+    <span id="gpuBadge" class="badge">GPU —</span>
+    <span id="vocabBadge" class="badge">vocab —</span>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel params">
+    <h2>生成参数</h2>
+    <label class="row"><span>最大 tokens</span><input id="maxTokens" type="number" min="1" max="511" value="200"/></label>
+    <label class="row"><span>温度 <b id="tempVal">0.80</b></span><input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.8"/></label>
+    <label class="row"><span>Top-K <b id="topkVal">40</b></span><input id="topk" type="range" min="1" max="200" step="1" value="40"/></label>
+    <label class="row"><span>重复惩罚 <b id="repVal">1.05</b></span><input id="rep" type="range" min="1" max="1.5" step="0.01" value="1.05"/></label>
+
+    <h2>快捷指令</h2>
+    <div class="presets" id="presets"></div>
+
+    <h2>模型信息</h2>
+    <div class="info-box" id="modelInfo">未加载模型</div>
+  </aside>
+
+  <section class="panel chat">
+    <div class="chat-head">
+      <div class="tabs" id="chatTabs">
+        <button data-mode="chat" class="tab active">SFT 对话</button>
+        <button data-mode="base" class="tab">Base 续写</button>
+        <button data-mode="compare" class="tab">双模型对比</button>
+      </div>
+      <div class="chat-actions">
+        <button id="clearBtn" class="ghost">清空</button>
+        <button id="exportBtn" class="ghost">导出 JSONL</button>
+      </div>
+    </div>
+
+    <div id="chatMode" class="mode">
+      <div class="messages" id="messages"></div>
+      <div class="composer">
+        <textarea id="input" rows="2" placeholder="输入问题，Enter 发送，Shift+Enter 换行"></textarea>
+        <div class="sendbox">
+          <span class="hint" id="hint">chat 模式会套用 &lt;|im_start|&gt; 模板</span>
+          <button id="stopBtn" class="ghost hidden">停止</button>
+          <button id="sendBtn" class="primary">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="compareMode" class="mode hidden">
+      <div class="compare-grid">
+        <div class="compare-col">
+          <div class="compare-head">Base 续写</div>
+          <div class="compare-out" id="cmpBase"></div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-head">SFT 对话</div>
+          <div class="compare-out" id="cmpSft"></div>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="cmpInput" rows="2" placeholder="输入同一个问题，两个模型并排生成"></textarea>
+        <div class="sendbox">
+          <span class="hint" id="cmpHint">两个模型会依次生成</span>
+          <button id="cmpRun" class="primary">对比</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel tools">
+    <div class="tabs">
+      <button class="tab active" data-panel="tok">分词器</button>
+      <button class="tab" data-panel="about">关于</button>
+    </div>
+    <div id="tokPanel" class="tool-body">
+      <textarea id="tokInput" rows="4" placeholder="输入文本查看分词结果…"></textarea>
+      <div class="tok-actions">
+        <button id="tokRun" class="primary small">分词</button>
+        <button id="tokSample" class="ghost small">示例</button>
+      </div>
+      <div class="tok-stats" id="tokStats"></div>
+      <div class="tok-chips" id="tokChips"></div>
+      <div class="specials" id="specials"></div>
+    </div>
+    <div id="aboutPanel" class="tool-body hidden">
+      <h2>模型</h2>
+      <ul class="about">
+        <li>架构：Llama 风格 Decoder（Pre-RMSNorm / SwiGLU / RoPE / GQA）</li>
+        <li>参数：约 8.4 亿，32 层，d_model 1536，GQA 16/4</li>
+        <li>词表：32768，tied embeddings</li>
+        <li>预训练：中文常识语料 28.2B tokens（ridge≥1.5 过滤）</li>
+      </ul>
+      <h2>训练阶段</h2>
+      <ul class="about">
+        <li>Pretrain：43 亿 tokens，val 3.5731（199.6k 步）</li>
+        <li>SFT v1：92k 数据，val 3.4190（5.5k 步，已过拟合）</li>
+        <li>待跑：mid（67.7M tokens）+ SFT v2（23.5k 精选）</li>
+      </ul>
+      <h2>提示</h2>
+      <ul class="about">
+        <li>Base 模式是纯续写，不会“回答问题”</li>
+        <li>SFT 模式使用 chat 模板，遇到 &lt;|im_end|&gt; 停止</li>
+        <li>上下文窗口 512 tokens，超长会截断</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
