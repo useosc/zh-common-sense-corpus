@@ -36,6 +36,7 @@ best_save_interval = 50
 archive_keep = 1
 save_optimizer = false
 save_dtype = "bf16"
+min_free_gb = 3.0
 seed = 2030
 run_name = ""
 optimizer = "adamw"

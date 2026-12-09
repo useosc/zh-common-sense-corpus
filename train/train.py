@@ -126,7 +126,7 @@ def ensure_disk(need_gb: float, out_dir: str) -> bool:
 
 def save_ckpt(path: str, model, opt, step: int, cfg: dict, model_cfg: ModelConfig,
               tokens_seen: int = 0) -> None:
-    if not ensure_disk(6.0, cfg["out_dir"]):
+    if not ensure_disk(float(cfg.get("min_free_gb", 6.0)), cfg["out_dir"]):
         print(f"disk: skip save at step {step}", flush=True)
         return
     tmp = path + ".tmp"
