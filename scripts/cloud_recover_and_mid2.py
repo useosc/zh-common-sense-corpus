@@ -22,7 +22,7 @@ for i in range(60):
         print("FETCH_OK", size)
         break
     subprocess.run(["curl", "-sL", "-C", "-", "--max-time", "180", "--retry", "2",
-                    "--retry-all-errors", "-o", out, url], check=False)
+                    "-o", out, url], check=False)
 else:
     size = os.path.getsize(out) if os.path.exists(out) else 0
     print("FETCH_INCOMPLETE", size)
