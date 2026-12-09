@@ -39,7 +39,7 @@ def main():
 
     def add(text):
         nonlocal buf, val, shard, total
-        if not text or len(text) < 60:
+        if not text:
             return
         total += 1
         (val if total % 100 == 0 else buf).append(text)

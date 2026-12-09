@@ -33,7 +33,7 @@ def _init():
 
 def style_ok(t: str, max_sent: float, max_len: int) -> bool:
     n = len(t)
-    if not (80 <= n <= max_len):
+    if not n <= max_len:  # quality comes from ridge; no length floor
         return False
     if len(CJK_RE.findall(t)) / n < 0.5:
         return False
