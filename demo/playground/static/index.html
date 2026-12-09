@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>常识小模型 · Playground</title>
-<link rel="stylesheet" href="/static/style.css?v=5"/>
+<link rel="stylesheet" href="/static/style.css?v=6"/>
 </head>
 <body>
 <header class="top">
@@ -27,7 +27,7 @@
     <label class="row"><span>对话模型 <b id="loadState" class="loadstate">未加载</b></span><select id="chatModel"></select></label>
     <label class="switch"><input id="noHistory" type="checkbox" checked/> 不保存历史（每次单独提问）</label>
     <label class="row"><span>最大 tokens</span><input id="maxTokens" type="number" min="1" max="511" value="200"/></label>
-    <label class="row"><span>温度 <b id="tempVal">0.30</b></span><input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.3"/></label>
+    <label class="row"><span>温度 <b id="tempVal">0.20</b></span><input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.2"/></label>
     <label class="row"><span>Top-K <b id="topkVal">40</b></span><input id="topk" type="range" min="1" max="200" step="1" value="40"/></label>
     <label class="row"><span>重复惩罚 <b id="repVal">1.05</b></span><input id="rep" type="range" min="1" max="1.5" step="0.01" value="1.05"/></label>
 
@@ -124,6 +124,6 @@
 </main>
 
 <div id="toast" class="toast hidden"></div>
-<script src="/static/app.js?v=5"></script>
+<script src="/static/app.js?v=6"></script>
 </body>
 </html>
