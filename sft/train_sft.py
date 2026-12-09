@@ -134,6 +134,8 @@ def main():
     ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--save-interval", type=int, default=500)
     ap.add_argument("--save-optimizer", action="store_true")
+    ap.add_argument("--eval-interval", type=int, default=50)
+    ap.add_argument("--patience", type=int, default=3)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dtype", default="fp32", choices=["fp32", "bf16", "fp16"])
     args = ap.parse_args()
@@ -185,6 +187,8 @@ def main():
     t0 = time.time() if False else __import__("time").time()
     step = start_step
     best = float("inf")
+    bad_evals = 0
+    early_stop = False
 
     def lr_at(s):
         if s < warmup:
@@ -193,6 +197,8 @@ def main():
         return 0.05 * args.lr + 0.5 * (1 + math.cos(math.pi * r)) * (args.lr - 0.05 * args.lr)
 
     for epoch in range(args.epochs):
+        if early_stop:
+            break
         model.train()
         for i in range(0, len(train_rows) - args.bs * args.accum, args.bs * args.accum):
             batch = train_rows[i : i + args.bs * args.accum]
@@ -220,7 +226,7 @@ def main():
                 log.write(json.dumps(rec) + "\n")
                 log.flush()
                 swan.log({"train/loss": rec["loss"], "train/lr": rec["lr"]}, step=step)
-            if step % 500 == 0:
+            if step % args.eval_interval == 0:
                 model.eval()
                 losses = []
                 with torch.no_grad():
@@ -239,8 +245,17 @@ def main():
                 swan.log({"val/loss": v}, step=step)
                 if v < best:
                     best = v
+                    bad_evals = 0
                     torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__,
                                 "step": step, "val_loss": v}, os.path.join(args.out, "best.pt"))
+                else:
+                    bad_evals += 1
+                    if bad_evals >= args.patience:
+                        print(f"EARLY_STOP step {step} val {v:.4f} best {best:.4f}", flush=True)
+                        torch.save({"model": model.state_dict(), "model_cfg": mcfg.__dict__,
+                                    "step": step}, os.path.join(args.out, "last.pt"))
+                        early_stop = True
+                        break
             if step % args.save_interval == 0:
                 payload = {"model": model.state_dict(), "model_cfg": mcfg.__dict__, "step": step}
                 if args.save_optimizer:
